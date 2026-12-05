@@ -1,0 +1,141 @@
+from decimal import Decimal
+from django.core.exceptions import ValidationError
+from django.db import models
+
+
+class Room(models.TextChoices):
+    BEDROOM = 'BEDROOM', 'Camera da letto'
+    KITCHEN = 'KITCHEN', 'Cucina'
+    LIVING_ROOM = 'LIVING_ROOM', 'Soggiorno'
+    BATHROOM = 'BATHROOM', 'Bagno'
+    OFFICE = 'OFFICE', 'Ufficio'
+    OUTDOOR = 'OUTDOOR', 'Esterno'
+    OTHER = 'OTHER', 'Altro'
+
+
+class ArticleType(models.TextChoices):
+    BED = 'BED', 'Letto'
+    SEATING = 'SEATING', 'Sedute'
+    SOFA = 'SOFA', 'Divano'
+    TABLE = 'TABLE', 'Tavolo'
+    STORAGE = 'STORAGE', 'Contenitore'
+    ACCESSORY = 'ACCESSORY', 'Accessorio'
+    OTHER = 'OTHER', 'Altro'
+
+
+class Manufacturer(models.Model):
+    name = models.CharField(max_length=200, unique=True)
+    phone_number = models.CharField(max_length=20)
+    email = models.EmailField()
+
+    def __str__(self):
+        return self.name
+
+
+class Option(models.Model):
+    characteristic = models.CharField(max_length=100)
+    value = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['characteristic', 'value'],
+                name='unique_option_characteristic_value',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.characteristic}: {self.value}'
+
+
+class Article(models.Model):
+    manufacturer = models.ForeignKey(
+        Manufacturer, on_delete=models.PROTECT, related_name='articles'
+    )
+    name = models.CharField(max_length=200)
+    room = models.CharField(max_length=20, choices=Room.choices)
+    type = models.CharField(max_length=20, choices=ArticleType.choices)
+    dimensions = models.CharField(max_length=100)
+    material = models.CharField(max_length=100)
+    color = models.CharField(max_length=100)
+    finish = models.CharField(max_length=100)
+    base_price = models.DecimalField(max_digits=10, decimal_places=2)
+    stock = models.PositiveIntegerField(default=0)
+    reorder_threshold = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['manufacturer', 'name'],
+                name='unique_article_name_per_manufacturer',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(base_price__gt=0),
+                name='article_base_price_positive',
+            ),
+        ]
+
+
+    def withdraw(self):
+        self.is_active = False
+        self.save()
+
+    def set_stock(self, quantity):
+        if quantity < 0:
+            raise ValidationError('La giacenza non può essere negativa.')
+        self.stock = quantity
+        self.save()
+
+    def decrease_stock(self, quantity):
+        if quantity > self.stock:
+            raise ValidationError('Giacenza insufficiente.')
+        self.stock -= quantity
+        self.save()
+
+    def is_below_threshold(self):
+        return self.stock < self.reorder_threshold
+
+    def get_available_options(self):
+        return self.compatibilities.filter(is_available=True).select_related('option')
+
+    def get_associable_options(self):
+        return Option.objects.exclude(compatibilities__article=self)
+    
+    def get_compatibility(self, option):
+        return self.compatibilities.get(option=option)
+
+    def calculate_price(self, options):
+        total = self.base_price
+        for option in options:
+            total += self.get_compatibility(option).surcharge
+        return total
+
+    def __str__(self):
+        return self.name
+
+
+class Compatibility(models.Model):
+    article = models.ForeignKey(
+        Article, on_delete=models.CASCADE, related_name='compatibilities'
+    )
+    option = models.ForeignKey(
+        Option, on_delete=models.PROTECT, related_name='compatibilities'
+    )
+    surcharge = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    is_available = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['article', 'option'],
+                name='unique_compatibility_article_option',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(surcharge__gte=0),
+                name='compatibility_surcharge_non_negative',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.article} - {self.option}'
