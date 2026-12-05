@@ -78,6 +78,8 @@ class Article(models.Model):
 
 
     def withdraw(self):
+        if not self.is_active:
+            raise ValidationError("L'articolo è già stato ritirato.")
         self.is_active = False
         self.save()
 

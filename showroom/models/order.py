@@ -33,7 +33,7 @@ class ShipmentStatus(models.TextChoices):
     DELIVERED = 'DELIVERED', 'Consegnata'
 
 
-def _validate_options(article, options):
+def validate_options(article, options):
     characteristics = set()
     for option in options:
         if option.characteristic in characteristics:
@@ -86,7 +86,7 @@ class Order(models.Model):
         if quantity <= 0:
             raise ValidationError('La quantità deve essere un intero maggiore di zero.')
         options = list(options)
-        _validate_options(article, options)
+        validate_options(article, options)
         with transaction.atomic():
             line = OrderLine.objects.create(
                 order=self,
@@ -114,7 +114,7 @@ class Order(models.Model):
         self._require_draft()
         self._require_own_line(line)
         options = list(options)
-        _validate_options(line.article, options)
+        validate_options(line.article, options)
         with transaction.atomic():
             line.options.set(options)
             line.unit_price = line.article.calculate_price(options)
