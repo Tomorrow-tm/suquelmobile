@@ -2,7 +2,6 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from showroom.models import Customer
-from .common import save_validated
 
 
 def _normalize(value):
@@ -23,8 +22,8 @@ def register_customer(customer_type, first_name, last_name, tax_code,
         email=email,
         phone_number=phone_number,
     )
-    return save_validated(customer)
-
+    customer.save()
+    return customer
 
 def update_customer(customer_id, first_name, last_name, tax_code,
                     company_name, vat_number, email, phone_number):
@@ -38,7 +37,7 @@ def update_customer(customer_id, first_name, last_name, tax_code,
     customer.vat_number = _normalize(vat_number)
     customer.email = email
     customer.phone_number = phone_number
-    save_validated(customer)
+    customer.save()
 
 
 def search_customers(text):

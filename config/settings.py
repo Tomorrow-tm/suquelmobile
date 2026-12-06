@@ -144,6 +144,7 @@ TIME_ZONE = 'Europe/Rome'
 AUTH_USER_MODEL = 'showroom.Employee'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
+LOGOUT_REDIRECT_URL = 'login'
 
 
 

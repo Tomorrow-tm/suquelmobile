@@ -1,0 +1,9 @@
+{% extends 'showroom/base.html' %}
+{% block content %}
+<h1>Accedi</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Accedi</button>
+</form>
+{% endblock %}

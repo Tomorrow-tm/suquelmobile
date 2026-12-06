@@ -1,0 +1,52 @@
+{% extends 'showroom/base.html' %}
+{% block content %}
+<h1>{{ article.name }}</h1>
+{% if not article.is_active %}<p class="error">Articolo ritirato dal catalogo.</p>{% endif %}
+
+<ul>
+    <li>Produttore: {{ article.manufacturer.name }}</li>
+    <li>Ambiente: {{ article.get_room_display }}</li>
+    <li>Tipologia: {{ article.get_type_display }}</li>
+    <li>Dimensioni: {{ article.dimensions }}</li>
+    <li>Materiale: {{ article.material }}</li>
+    <li>Colore: {{ article.color }}</li>
+    <li>Finitura: {{ article.finish }}</li>
+    <li>Prezzo base: {{ article.base_price }} €</li>
+    <li>Giacenza: {{ article.stock }} (soglia di riordino: {{ article.reorder_threshold }})</li>
+</ul>
+
+<h2>Personalizzazioni</h2>
+{% if compatibilities %}
+<table border="1" cellpadding="6">
+    <tr><th>Caratteristica</th><th>Opzione</th><th>Sovrapprezzo</th>
+        {% if user.is_administrator %}<th>Disponibile</th><th></th>{% endif %}</tr>
+    {% for comp in compatibilities %}
+    <tr>
+        <td>{{ comp.option.characteristic }}</td>
+        <td>{{ comp.option.value }}</td>
+        <td>{{ comp.surcharge }} €</td>
+        {% if user.is_administrator %}
+        <td>{% if comp.is_available %}Sì{% else %}No{% endif %}</td>
+        <td><a href="{% url 'edit_compatibility' article.id comp.option.id %}">Modifica</a></td>
+        {% endif %}
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>L'articolo non è personalizzabile.</p>
+{% endif %}
+
+{% if user.is_administrator and article.is_active %}
+<h2>Gestione</h2>
+<p>
+    <a href="{% url 'edit_article' article.id %}">Modifica articolo</a> |
+    <a href="{% url 'associate_option' article.id %}">Associa opzione</a>
+</p>
+<form method="post" action="{% url 'withdraw_article' article.id %}">
+    {% csrf_token %}
+    <button type="submit">Ritira dal catalogo</button>
+</form>
+{% endif %}
+
+<p><a href="{% url 'catalog' %}">Torna al catalogo</a></p>
+{% endblock %}
