@@ -1,0 +1,26 @@
+{% extends 'showroom/base.html' %}
+{% block content %}
+<h1>Cerca cliente</h1>
+<form method="get">
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <button type="submit">Cerca</button>
+</form>
+<p><a href="{% url 'register_customer' %}">Registra nuovo cliente</a></p>
+
+{% if results is not None %}
+<table border="1" cellpadding="6">
+    <tr><th>Nome / denominazione</th><th>C.F. / P.IVA</th><th>Tipo</th><th></th></tr>
+    {% for c in results %}
+    <tr>
+        <td>{{ c.get_display_name }}</td>
+        <td>{{ c.get_fiscal_code }}</td>
+        <td>{{ c.get_type_display }}</td>
+        <td><a href="{% url next_url c.id %}">{{ action_label }}</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">Nessun cliente trovato.</td></tr>
+    {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

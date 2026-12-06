@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django import forms
-from showroom.models import ArticleType, EmployeeRole, Manufacturer, Room
+from showroom.models import ArticleType, CustomerType, EmployeeRole, Manufacturer, Room
 from showroom.services import catalog
 
 
@@ -91,3 +91,25 @@ class AssociateOptionForm(CompatibilityForm):
         super().__init__(*args, **kwargs)
         # Solo le opzioni non ancora associate a questo articolo
         self.fields['option'].queryset = catalog.get_associable_options(article_id)
+
+
+# --- Clienti ---
+
+class CustomerSearchForm(forms.Form):
+    text = forms.CharField(label='Nome, denominazione, codice fiscale o partita IVA')
+
+
+class CustomerDataForm(forms.Form):
+    """Dati modificabili. Si compilano i campi del privato oppure quelli dell'azienda."""
+    first_name = forms.CharField(label='Nome', max_length=100, required=False)
+    last_name = forms.CharField(label='Cognome', max_length=100, required=False)
+    tax_code = forms.CharField(label='Codice fiscale', max_length=16, required=False)
+    company_name = forms.CharField(label='Denominazione', max_length=200, required=False)
+    vat_number = forms.CharField(label='Partita IVA', max_length=11, required=False)
+    email = forms.EmailField(label='E-mail')
+    phone_number = forms.CharField(label='Telefono', max_length=20)
+
+
+class RegisterCustomerForm(CustomerDataForm):
+    customer_type = forms.ChoiceField(label='Tipo di cliente', choices=CustomerType.choices)
+    field_order = ['customer_type']

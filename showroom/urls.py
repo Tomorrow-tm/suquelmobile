@@ -1,6 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 from showroom.views import catalog
+from showroom.views import customer
 from showroom.views.auth import AddEmployeeView, EmployeeLoginView
 from showroom.views.home import HomeView
 
@@ -19,4 +20,8 @@ urlpatterns = [
     path('catalog/<int:article_id>/options/<int:option_id>/edit/', catalog.EditCompatibilityView.as_view(), name='edit_compatibility'),
     path('manufacturers/new/', catalog.AddManufacturerView.as_view(), name='add_manufacturer'),
     path('options/new/', catalog.AddOptionView.as_view(), name='add_option'),
+
+    path('customers/search/', customer.CustomerSearchView.as_view(), name='customer_search'),
+    path('customers/new/', customer.RegisterCustomerView.as_view(), name='register_customer'),
+    path('customers/<int:customer_id>/edit/', customer.EditCustomerView.as_view(), name='edit_customer'),
 ]

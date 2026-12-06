@@ -85,11 +85,11 @@ class Customer(models.Model):
             if not self.first_name or not self.last_name or not self.tax_code:
                 raise ValidationError("Per un privato devi inserire nome, cognome e codice fiscale.")
             if self.company_name or self.vat_number:
-                raise ValidationError("Un privato non può avere ragione sociale o partita IVA.")
+                raise ValidationError("Un privato non può avere denominazione o partita IVA.")
 
         elif self.type == CustomerType.COMPANY:
             if not self.company_name or not self.vat_number:
-                raise ValidationError("Per un'azienda devi inserire ragione sociale e partita IVA.")
+                raise ValidationError("Per un'azienda devi inserire denominazione e partita IVA.")
             if self.first_name or self.last_name or self.tax_code:
                 raise ValidationError("Un'azienda non può avere nome, cognome o codice fiscale.")
 
