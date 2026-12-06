@@ -6,5 +6,5 @@
     {{ form.as_p }}
     <button type="submit">Salva</button>
 </form>
-<p><a href="{% url 'catalog' %}">Annulla</a></p>
+<p><a href="{% if cancel_url %}{{ cancel_url }}{% else %}{% url 'catalog' %}{% endif %}">Annulla</a></p>
 {% endblock %}

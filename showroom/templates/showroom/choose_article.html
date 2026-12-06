@@ -1,0 +1,28 @@
+{% extends 'showroom/base.html' %}
+{% block content %}
+<h1>Scegli l'articolo da aggiungere</h1>
+
+<form method="get">
+    {{ form.as_p }}
+    <button type="submit">Filtra</button>
+    <a href="{% url 'choose_article' order_id %}">Azzera filtri</a>
+</form>
+
+<table border="1" cellpadding="6">
+    <tr><th>Nome</th><th>Produttore</th><th>Ambiente</th><th>Tipologia</th><th>Prezzo base</th><th>Giacenza</th><th></th></tr>
+    {% for article in articles %}
+    <tr>
+        <td>{{ article.name }}</td>
+        <td>{{ article.manufacturer.name }}</td>
+        <td>{{ article.get_room_display }}</td>
+        <td>{{ article.get_type_display }}</td>
+        <td>{{ article.base_price }} €</td>
+        <td>{{ article.stock }}</td>
+        <td><a href="{% url 'add_order_line' order_id article.id %}">Scegli</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7">Nessun articolo trovato.</td></tr>
+    {% endfor %}
+</table>
+<p><a href="{% url 'order_detail' order_id %}">Torna all'ordine</a></p>
+{% endblock %}

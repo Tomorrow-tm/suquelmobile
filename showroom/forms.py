@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django import forms
-from showroom.models import ArticleType, CustomerType, EmployeeRole, Manufacturer, Room
+from showroom.models import ArticleType, CustomerType, EmployeeRole, Manufacturer, PaymentMethod, Room
 from showroom.services import catalog
 
 
@@ -113,3 +113,90 @@ class CustomerDataForm(forms.Form):
 class RegisterCustomerForm(CustomerDataForm):
     customer_type = forms.ChoiceField(label='Tipo di cliente', choices=CustomerType.choices)
     field_order = ['customer_type']
+
+
+# --- Ordini ---
+
+class OrderLineForm(forms.Form):
+    """Quantità + una scelta per ogni caratteristica personalizzabile dell'articolo.
+
+    Una lista a tendina per caratteristica garantisce da sola che si scelga
+    al massimo un'opzione per caratteristica (RNF4).
+    """
+    quantity = forms.IntegerField(label='Quantità', min_value=1, initial=1)
+
+    def __init__(self, *args, article, selected=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        groups = {}
+        compatibilities = article.get_available_options().order_by(
+            'option__characteristic', 'option__value'
+        )
+        for comp in compatibilities:
+            groups.setdefault(comp.option.characteristic, []).append(comp)
+        for index, (characteristic, comps) in enumerate(groups.items()):
+            choices = [('', 'Nessuna (standard)')]
+            initial = ''
+            for comp in comps:
+                choices.append((str(comp.option_id), f'{comp.option.value} (+{comp.surcharge} €)'))
+                if comp.option_id in selected:
+                    initial = str(comp.option_id)
+            self.fields[f'option_{index}'] = forms.ChoiceField(
+                label=characteristic, choices=choices, required=False, initial=initial
+            )
+
+
+def get_selected_option_ids(cleaned_data):
+    """Dai dati del form OrderLineForm ricava gli id delle opzioni scelte."""
+    return [int(value) for key, value in cleaned_data.items()
+            if key.startswith('option_') and value]
+
+
+# --- Approvvigionamento, spedizione, pagamenti, magazzino ---
+
+class PaymentForm(forms.Form):
+    amount = forms.DecimalField(
+        label='Importo', max_digits=10, decimal_places=2, min_value=Decimal('0.01')
+    )
+    method = forms.ChoiceField(label='Metodo di pagamento', choices=PaymentMethod.choices)
+
+
+class ShipmentPlanForm(forms.Form):
+    street = forms.CharField(label='Via', max_length=200)
+    street_number = forms.CharField(label='Civico', max_length=10)
+    postal_code = forms.CharField(label='CAP', max_length=10)
+    city = forms.CharField(label='Città', max_length=100)
+    expected_date = forms.DateField(
+        label='Data prevista di consegna', widget=forms.DateInput(attrs={'type': 'date'})
+    )
+
+
+class DeliverForm(forms.Form):
+    actual_date = forms.DateField(
+        label='Data effettiva di consegna', widget=forms.DateInput(attrs={'type': 'date'})
+    )
+
+
+class LineSelectionForm(forms.Form):
+    """Scelta di una o più righe di un ordine tramite caselle da spuntare."""
+    lines = forms.ModelMultipleChoiceField(
+        label='Righe', queryset=None, widget=forms.CheckboxSelectMultiple
+    )
+
+    def __init__(self, *args, lines, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['lines'].queryset = lines
+        self.fields['lines'].label_from_instance = lambda line: (
+            f'{line.article.name} ({line.article.manufacturer.name}) - quantità da ordinare: '
+            f'{line.get_to_order_quantity() if line.status == "TO_ORDER" else line.quantity}'
+        )
+
+
+class SupplyForm(LineSelectionForm):
+    expected_arrival_date = forms.DateField(
+        label='Data di arrivo prevista (comunicata dal produttore)',
+        widget=forms.DateInput(attrs={'type': 'date'}),
+    )
+
+
+class StockForm(forms.Form):
+    quantity = forms.IntegerField(label='Nuova giacenza', min_value=0)

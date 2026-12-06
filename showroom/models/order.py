@@ -233,8 +233,8 @@ class Order(models.Model):
         self._require_confirmed()
         if not self.can_be_completed():
             raise ValidationError(
-                'L\'ordine non può essere completato: servono tutte le righe disponibili, '
-                'l\'eventuale spedizione consegnata e il pagamento saldato.'
+                'L\'ordine non può essere completato: per procedere tutte le righe devono essere disponibili, '
+                'l\'eventuale spedizione deve essere stata effettuata e il pagamento deve essere stato saldato.'
             )
         self.status = OrderStatus.COMPLETED
         self.save()

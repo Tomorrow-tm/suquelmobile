@@ -1,0 +1,104 @@
+{% extends 'showroom/base.html' %}
+{% block content %}
+<h1>Ordine n. {{ order.id }}</h1>
+<ul>
+    <li>Cliente: {{ order.customer.get_display_name }}</li>
+    <li>Data: {{ order.created_at }}</li>
+    <li>Stato: <strong>{{ order.get_status_display }}</strong></li>
+</ul>
+
+<h2>Righe</h2>
+<table border="1" cellpadding="6">
+    <tr>
+        <th>Articolo</th><th>Opzioni</th><th>Quantità</th><th>Prezzo unitario</th><th>Subtotale</th>
+        {% if not order.is_draft %}<th>Disponibili</th><th>Da ordinare</th><th>Stato</th><th>Arrivo previsto</th>{% endif %}
+        {% if order.is_draft %}<th></th>{% endif %}
+    </tr>
+    {% for line in lines %}
+    <tr>
+        <td>{{ line.article.name }}</td>
+        <td>{% for option in line.options.all %}{{ option }}{% if not forloop.last %}, {% endif %}{% empty %}standard{% endfor %}</td>
+        <td>{{ line.quantity }}</td>
+        <td>{{ line.unit_price }} €</td>
+        <td>{{ line.get_subtotal }} €</td>
+        {% if not order.is_draft %}
+        <td>{{ line.available_quantity }}</td>
+        <td>{{ line.get_to_order_quantity }}</td>
+        <td>{{ line.get_status_display }}</td>
+        <td>{{ line.expected_arrival_date|default_if_none:"-" }}</td>
+        {% endif %}
+        {% if order.is_draft %}
+        <td>
+            <a href="{% url 'edit_order_line' order.id line.id %}">Modifica</a>
+            <form method="post" action="{% url 'remove_order_line' order.id line.id %}" style="display:inline">
+                {% csrf_token %}<button type="submit">Rimuovi</button>
+            </form>
+        </td>
+        {% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="9">L'ordine non ha righe.</td></tr>
+    {% endfor %}
+</table>
+<p><strong>Totale: {{ total }} €</strong></p>
+
+{% if order.is_draft %}
+<p><a href="{% url 'choose_article' order.id %}">Aggiungi articolo</a></p>
+<form method="post" action="{% url 'confirm_order' order.id %}" style="display:inline">
+    {% csrf_token %}<button type="submit">Conferma ordine</button>
+</form>
+<form method="post" action="{% url 'cancel_order' order.id %}" style="display:inline">
+    {% csrf_token %}<button type="submit">Annulla ordine</button>
+</form>
+{% endif %}
+
+{% if order.status == 'CONFIRMED' or order.status == 'COMPLETED' %}
+<h2>Spedizione</h2>
+{% if shipment %}
+<ul>
+    <li>Indirizzo: {{ shipment.street }} {{ shipment.street_number }}, {{ shipment.postal_code }} {{ shipment.city }}</li>
+    <li>Stato: {{ shipment.get_status_display }}</li>
+    <li>Data prevista: {{ shipment.expected_date }}</li>
+    <li>Data effettiva: {{ shipment.actual_date|default_if_none:"-" }}</li>
+</ul>
+{% else %}
+<p>Nessuna spedizione.</p>
+{% endif %}
+
+<h2>Pagamenti</h2>
+<table border="1" cellpadding="6">
+    <tr><th>Data</th><th>Importo</th><th>Metodo</th></tr>
+    {% for payment in payments %}
+    <tr><td>{{ payment.paid_at }}</td><td>{{ payment.amount }} €</td><td>{{ payment.get_method_display }}</td></tr>
+    {% empty %}
+    <tr><td colspan="3">Nessun pagamento registrato.</td></tr>
+    {% endfor %}
+</table>
+<p>Pagato: {{ paid }} € &mdash; <strong>Residuo da saldare: {{ residual }} €</strong></p>
+{% endif %}
+
+{% if order.status == 'CONFIRMED' %}
+<h2>Azioni</h2>
+<ul>
+    <li><a href="{% url 'request_supply' order.id %}">Richiedi approvvigionamento al produttore</a></li>
+    <li><a href="{% url 'register_arrival' order.id %}">Registra arrivo merce</a></li>
+    <li><a href="{% url 'register_payment' order.id %}">Registra pagamento</a></li>
+    {% if not shipment %}
+    <li><a href="{% url 'plan_shipment' order.id %}">Pianifica spedizione</a></li>
+    {% elif shipment.status == 'PLANNED' %}
+    <li>
+        <form method="post" action="{% url 'start_transit' order.id %}">
+            {% csrf_token %}<button type="submit">Spedizione in transito</button>
+        </form>
+    </li>
+    {% elif shipment.status == 'IN_TRANSIT' %}
+    <li><a href="{% url 'deliver_shipment' order.id %}">Registra consegna</a></li>
+    {% endif %}
+</ul>
+<form method="post" action="{% url 'complete_order' order.id %}">
+    {% csrf_token %}<button type="submit">Completa ordine</button>
+</form>
+{% endif %}
+
+<p><a href="{% url 'customer_orders' order.customer.id %}">Torna agli ordini del cliente</a></p>
+{% endblock %}

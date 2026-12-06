@@ -13,6 +13,7 @@
     <li>Finitura: {{ article.finish }}</li>
     <li>Prezzo base: {{ article.base_price }} €</li>
     <li>Giacenza: {{ article.stock }} (soglia di riordino: {{ article.reorder_threshold }})</li>
+    <li><a href="{% url 'update_stock' article.id %}">Aggiorna giacenza</a></li>
 </ul>
 
 <h2>Personalizzazioni</h2>

@@ -16,6 +16,8 @@
         {% if user.is_authenticated %}
             <a href="{% url 'catalog' %}">Catalogo</a>
             <a href="{% url 'customer_search' %}">Clienti</a>
+            <a href="{% url 'customer_search' %}?next=customer_orders">Ordini</a>
+            <a href="{% url 'low_stock' %}">Sottoscorta</a>
             <span>{{ user.get_full_name }}</span>
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}

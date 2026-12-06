@@ -1,0 +1,26 @@
+{% extends 'showroom/base.html' %}
+{% block content %}
+<h1>Ordini di {{ customer.get_display_name }}</h1>
+
+<form method="post" action="{% url 'create_order' customer.id %}">
+    {% csrf_token %}
+    <button type="submit">Crea nuovo ordine</button>
+</form>
+
+<table border="1" cellpadding="6">
+    <tr><th>N.</th><th>Data</th><th>Stato</th><th>Totale</th><th>Residuo da saldare</th><th></th></tr>
+    {% for o in orders %}
+    <tr>
+        <td>{{ o.id }}</td>
+        <td>{{ o.created_at }}</td>
+        <td>{{ o.get_status_display }}</td>
+        <td>{{ o.get_total }} €</td>
+        <td>{% if o.status == 'CONFIRMED' or o.status == 'COMPLETED' %}{{ o.get_residual }} €{% else %}-{% endif %}</td>
+        <td><a href="{% url 'order_detail' o.id %}">Apri</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Il cliente non ha ordini.</td></tr>
+    {% endfor %}
+</table>
+<p><a href="{% url 'customer_search' %}?next=customer_orders">Cerca un altro cliente</a></p>
+{% endblock %}

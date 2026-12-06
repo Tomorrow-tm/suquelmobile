@@ -35,6 +35,7 @@ class CustomerSearchView(LoginRequiredMixin, FormView):
     # Azioni possibili dopo la ricerca: nome dell'URL -> etichetta del pulsante
     ACTIONS = {
         'edit_customer': 'Modifica',
+        'customer_orders': 'Ordini',
     }
 
     def get_form_kwargs(self):
