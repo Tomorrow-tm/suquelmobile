@@ -1,9 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
-
 from django.core.exceptions import ValidationError
 from django.test import TestCase
-
 from showroom.models import (
     Article, Compatibility, Customer, Employee, LineStatus, Manufacturer,
     Option, Order, OrderStatus, PaymentMethod, ShipmentStatus,
@@ -37,36 +35,36 @@ class DatiDiProva(TestCase):
 
 
 class EmployeeTestCase(TestCase):
-    def test_password_is_hashed_and_checked(self):
+    def test_password(self):
         employee = Employee.objects.create_user(
             email='a@a.it', password='Segreta12345', first_name='Anna', last_name='Neri')
         self.assertNotEqual(employee.password, 'Segreta12345')
         self.assertTrue(employee.check_password('Segreta12345'))
 
-    def test_default_role_is_not_administrator(self):
+    def test_standard_role(self):
         employee = Employee.objects.create_user(
             email='a@a.it', password='Segreta12345', first_name='Anna', last_name='Neri')
         self.assertFalse(employee.is_administrator())
 
-    def test_superuser_is_administrator(self):
+    def test_admin_role(self):
         admin = Employee.objects.create_superuser(
             email='b@b.it', password='Segreta12345', first_name='Boss', last_name='Capo')
         self.assertTrue(admin.is_administrator())
 
 
 class CustomerTestCase(DatiDiProva):
-    def test_display_name_and_fiscal_code(self):
+    def test_display_name(self):
         self.assertEqual(self.customer.get_display_name(), 'Mario Rossi')
         self.assertEqual(self.customer.get_fiscal_code(), 'RSSMRA80A01H501Z')
 
-    def test_private_cannot_have_vat_number(self):
+    def test_private_fields(self):
         wrong = Customer(type='PRIVATE', first_name='Luca', last_name='Bianchi',
                          tax_code='BNCLCU80A01H501Z', vat_number='12345678901',
                          email='l@b.it', phone_number='333')
         with self.assertRaises(ValidationError):
             wrong.save()
 
-    def test_duplicate_tax_code_is_rejected(self):
+    def test_tax_code_unique(self):
         duplicate = Customer(type='PRIVATE', first_name='Altro', last_name='Rossi',
                              tax_code='RSSMRA80A01H501Z', email='x@x.it', phone_number='333')
         with self.assertRaises(ValidationError):
@@ -74,18 +72,18 @@ class CustomerTestCase(DatiDiProva):
 
 
 class ArticleTestCase(DatiDiProva):
-    def test_calculate_price_adds_surcharges(self):
+    def test_price(self):
         self.assertEqual(self.article.calculate_price([self.red]), Decimal('550.00'))
 
-    def test_calculate_price_without_options_is_base_price(self):
+    def test_base_price(self):
         self.assertEqual(self.article.calculate_price([]), Decimal('500.00'))
 
-    def test_decrease_stock(self):
+    def test_stock(self):
         self.article.decrease_stock(2)
         self.article.refresh_from_db()
         self.assertEqual(self.article.stock, 0)
 
-    def test_decrease_stock_over_availability_is_rejected(self):
+    def test_stock_limit(self):
         with self.assertRaises(ValidationError):
             self.article.decrease_stock(3)
 
@@ -94,49 +92,49 @@ class ArticleTestCase(DatiDiProva):
         self.article.refresh_from_db()
         self.assertFalse(self.article.is_active)
 
-    def test_withdraw_twice_is_rejected(self):
+    def test_withdraw_twice(self):
         self.article.withdraw()
         with self.assertRaises(ValidationError):
             self.article.withdraw()
 
-    def test_associable_options_exclude_already_associated(self):
+    def test_associable_options(self):
         extra = Option.objects.create(characteristic='Materiale', value='Pelle')
         self.assertEqual(list(self.article.get_associable_options()), [extra])
 
-    def test_associate_same_option_twice_is_rejected(self):
+    def test_associate_twice(self):
         with self.assertRaises(ValidationError):
             catalog.associate_option(self.article.id, self.red.id, Decimal('10.00'), True)
 
-    def test_add_option_duplicate_is_rejected(self):
+    def test_option_unique(self):
         with self.assertRaises(ValidationError):
             catalog.add_option('Colore', 'Rosso')
 
 
 class OrderTestCase(DatiDiProva):
-    def test_add_line_stores_unit_price_and_total(self):
+    def test_total(self):
         order = self.new_order()
         order.add_line(self.article, 3, [])
         order.add_line(self.article, 1, [self.red])
         self.assertEqual(order.get_total(), Decimal('2050.00'))
 
-    def test_add_line_with_zero_quantity_is_rejected(self):
+    def test_zero_quantity(self):
         with self.assertRaises(ValidationError):
             self.new_order().add_line(self.article, 0, [])
 
-    def test_add_line_with_two_options_of_same_characteristic_is_rejected(self):
+    def test_one_option_per_characteristic(self):
         with self.assertRaises(ValidationError):
             self.new_order().add_line(self.article, 1, [self.red, self.blue])
 
-    def test_add_line_with_incompatible_option_is_rejected(self):
+    def test_incompatible_option(self):
         other = Option.objects.create(characteristic='Materiale', value='Pelle')
         with self.assertRaises(ValidationError):
             self.new_order().add_line(self.article, 1, [other])
 
-    def test_confirm_without_lines_is_rejected(self):
+    def test_confirm_empty(self):
         with self.assertRaises(ValidationError):
             self.new_order().confirm()
 
-    def test_confirm_assigns_stock_to_standard_lines_only(self):
+    def test_confirm(self):
         order = self.new_order()
         standard = order.add_line(self.article, 3, [])
         custom = order.add_line(self.article, 1, [self.red])
@@ -150,21 +148,21 @@ class OrderTestCase(DatiDiProva):
         self.assertEqual(custom.available_quantity, 0)
         self.assertEqual(self.article.stock, 0)
 
-    def test_lines_cannot_change_after_confirmation(self):
+    def test_lines_locked(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])
         order.confirm()
         with self.assertRaises(ValidationError):
             order.add_line(self.article, 1, [])
 
-    def test_cancel_only_from_draft(self):
+    def test_cancel(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])
         order.confirm()
         with self.assertRaises(ValidationError):
             order.cancel()
 
-    def test_payment_cannot_exceed_residual(self):
+    def test_payment_limit(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])
         order.confirm()
@@ -173,7 +171,7 @@ class OrderTestCase(DatiDiProva):
         with self.assertRaises(ValidationError):
             order.add_payment(Decimal('300.01'), PaymentMethod.CASH)
 
-    def test_supply_with_different_manufacturers_is_rejected(self):
+    def test_supply_manufacturers(self):
         other_manufacturer = Manufacturer.objects.create(
             name='Altra Srl', phone_number='0722', email='a@a.it')
         other_article = Article.objects.create(
@@ -189,7 +187,7 @@ class OrderTestCase(DatiDiProva):
         with self.assertRaises(ValidationError):
             order.request_supply([line_1, line_2], date.today() + timedelta(days=5))
 
-    def test_shipment_date_cannot_precede_arrival(self):
+    def test_shipment_date(self):
         order = self.new_order()
         line = order.add_line(self.article, 1, [self.red])
         order.confirm()
@@ -201,7 +199,7 @@ class OrderTestCase(DatiDiProva):
         shipment = order.plan_shipment('Via Roma', '1', '61032', 'Fano', arrival)
         self.assertEqual(shipment.order, order)
 
-    def test_shipment_cycle_and_completion_blocked_until_delivered(self):
+    def test_shipment_cycle(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])  # coperta dalla giacenza: riga subito disponibile
         order.confirm()
@@ -217,7 +215,7 @@ class OrderTestCase(DatiDiProva):
         self.assertEqual(shipment.status, ShipmentStatus.DELIVERED)
         self.assertTrue(order.can_be_completed())
 
-    def test_full_order_flow_until_completion(self):
+    def test_order_flow(self):
         order = self.new_order()
         standard = order.add_line(self.article, 3, [])
         custom = order.add_line(self.article, 1, [self.red])
@@ -238,38 +236,38 @@ class OrderTestCase(DatiDiProva):
 
 
 class ServicesTestCase(DatiDiProva):
-    def test_login_with_correct_and_wrong_password(self):
+    def test_login(self):
         Employee.objects.create_user(
             email='a@a.it', password='Segreta12345', first_name='Anna', last_name='Neri')
         self.assertEqual(auth.login('a@a.it', 'Segreta12345').email, 'a@a.it')
         with self.assertRaises(ValidationError):
             auth.login('a@a.it', 'sbagliata')
 
-    def test_add_employee_rejects_weak_password_and_duplicate_email(self):
+    def test_add_employee(self):
         with self.assertRaises(ValidationError):
             auth.add_employee('Anna', 'Neri', 'a@a.it', '1234', 'STANDARD')
         auth.add_employee('Anna', 'Neri', 'a@a.it', 'Segreta12345', 'STANDARD')
         with self.assertRaises(ValidationError):
             auth.add_employee('Anna', 'Neri', 'a@a.it', 'Segreta12345', 'STANDARD')
 
-    def test_filter_articles_by_room(self):
+    def test_filter_articles(self):
         self.assertEqual(list(catalog.filter_articles(room='LIVING_ROOM')), [self.article])
         self.assertEqual(list(catalog.filter_articles(room='KITCHEN')), [])
 
-    def test_search_customers_by_surname_and_tax_code(self):
+    def test_search_customers(self):
         self.assertEqual(list(customer.search_customers('rossi')), [self.customer])
         self.assertEqual(list(customer.search_customers('RSSMRA80')), [self.customer])
         with self.assertRaises(ValidationError):
             customer.search_customers('   ')
 
-    def test_confirm_order_service(self):
+    def test_confirm_order(self):
         order = order_service.create_order(self.customer.id)
         order_service.add_line(order.id, self.article.id, 1, [])
         order_service.confirm_order(order.id)
         order.refresh_from_db()
         self.assertEqual(order.status, OrderStatus.CONFIRMED)
 
-    def test_low_stock_articles(self):
+    def test_low_stock(self):
         self.assertEqual(list(stock.get_low_stock_articles()), [])
         stock.update_stock(self.article.id, 0)
         self.assertEqual(list(stock.get_low_stock_articles()), [self.article])
