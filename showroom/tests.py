@@ -1,3 +1,275 @@
+from datetime import date, timedelta
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-# Create your tests here.
+from showroom.models import (
+    Article, Compatibility, Customer, Employee, LineStatus, Manufacturer,
+    Option, Order, OrderStatus, PaymentMethod, ShipmentStatus,
+)
+from showroom.services import auth, catalog, customer, stock
+from showroom.services import order as order_service
+
+
+class DatiDiProva(TestCase):
+    """Dati comuni: un produttore, un articolo, due opzioni di colore e un cliente."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.manufacturer = Manufacturer.objects.create(
+            name='Test Srl', phone_number='0721', email='t@t.it')
+        cls.article = Article.objects.create(
+            manufacturer=cls.manufacturer, name='Divano', room='LIVING_ROOM', type='SOFA',
+            dimensions='200x90', material='Tessuto', color='Grigio', finish='Opaco',
+            base_price=Decimal('500.00'), stock=2, reorder_threshold=1)
+        cls.red = Option.objects.create(characteristic='Colore', value='Rosso')
+        cls.blue = Option.objects.create(characteristic='Colore', value='Blu')
+        Compatibility.objects.create(article=cls.article, option=cls.red, surcharge=Decimal('50.00'))
+        Compatibility.objects.create(article=cls.article, option=cls.blue, surcharge=Decimal('70.00'))
+        cls.customer = Customer(
+            type='PRIVATE', first_name='Mario', last_name='Rossi',
+            tax_code='RSSMRA80A01H501Z', email='m@r.it', phone_number='333')
+        cls.customer.save()
+
+    def new_order(self):
+        return Order.objects.create(customer=self.customer)
+
+
+class EmployeeTestCase(TestCase):
+    def test_password_is_hashed_and_checked(self):
+        employee = Employee.objects.create_user(
+            email='a@a.it', password='Segreta12345', first_name='Anna', last_name='Neri')
+        self.assertNotEqual(employee.password, 'Segreta12345')
+        self.assertTrue(employee.check_password('Segreta12345'))
+
+    def test_default_role_is_not_administrator(self):
+        employee = Employee.objects.create_user(
+            email='a@a.it', password='Segreta12345', first_name='Anna', last_name='Neri')
+        self.assertFalse(employee.is_administrator())
+
+    def test_superuser_is_administrator(self):
+        admin = Employee.objects.create_superuser(
+            email='b@b.it', password='Segreta12345', first_name='Boss', last_name='Capo')
+        self.assertTrue(admin.is_administrator())
+
+
+class CustomerTestCase(DatiDiProva):
+    def test_display_name_and_fiscal_code(self):
+        self.assertEqual(self.customer.get_display_name(), 'Mario Rossi')
+        self.assertEqual(self.customer.get_fiscal_code(), 'RSSMRA80A01H501Z')
+
+    def test_private_cannot_have_vat_number(self):
+        wrong = Customer(type='PRIVATE', first_name='Luca', last_name='Bianchi',
+                         tax_code='BNCLCU80A01H501Z', vat_number='12345678901',
+                         email='l@b.it', phone_number='333')
+        with self.assertRaises(ValidationError):
+            wrong.save()
+
+    def test_duplicate_tax_code_is_rejected(self):
+        duplicate = Customer(type='PRIVATE', first_name='Altro', last_name='Rossi',
+                             tax_code='RSSMRA80A01H501Z', email='x@x.it', phone_number='333')
+        with self.assertRaises(ValidationError):
+            duplicate.save()
+
+
+class ArticleTestCase(DatiDiProva):
+    def test_calculate_price_adds_surcharges(self):
+        self.assertEqual(self.article.calculate_price([self.red]), Decimal('550.00'))
+
+    def test_calculate_price_without_options_is_base_price(self):
+        self.assertEqual(self.article.calculate_price([]), Decimal('500.00'))
+
+    def test_decrease_stock(self):
+        self.article.decrease_stock(2)
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.stock, 0)
+
+    def test_decrease_stock_over_availability_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.article.decrease_stock(3)
+
+    def test_withdraw(self):
+        self.article.withdraw()
+        self.article.refresh_from_db()
+        self.assertFalse(self.article.is_active)
+
+    def test_withdraw_twice_is_rejected(self):
+        self.article.withdraw()
+        with self.assertRaises(ValidationError):
+            self.article.withdraw()
+
+    def test_associable_options_exclude_already_associated(self):
+        extra = Option.objects.create(characteristic='Materiale', value='Pelle')
+        self.assertEqual(list(self.article.get_associable_options()), [extra])
+
+    def test_associate_same_option_twice_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            catalog.associate_option(self.article.id, self.red.id, Decimal('10.00'), True)
+
+    def test_add_option_duplicate_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            catalog.add_option('Colore', 'Rosso')
+
+
+class OrderTestCase(DatiDiProva):
+    def test_add_line_stores_unit_price_and_total(self):
+        order = self.new_order()
+        order.add_line(self.article, 3, [])
+        order.add_line(self.article, 1, [self.red])
+        self.assertEqual(order.get_total(), Decimal('2050.00'))
+
+    def test_add_line_with_zero_quantity_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.new_order().add_line(self.article, 0, [])
+
+    def test_add_line_with_two_options_of_same_characteristic_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.new_order().add_line(self.article, 1, [self.red, self.blue])
+
+    def test_add_line_with_incompatible_option_is_rejected(self):
+        other = Option.objects.create(characteristic='Materiale', value='Pelle')
+        with self.assertRaises(ValidationError):
+            self.new_order().add_line(self.article, 1, [other])
+
+    def test_confirm_without_lines_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.new_order().confirm()
+
+    def test_confirm_assigns_stock_to_standard_lines_only(self):
+        order = self.new_order()
+        standard = order.add_line(self.article, 3, [])
+        custom = order.add_line(self.article, 1, [self.red])
+        order.confirm()
+        standard.refresh_from_db()
+        custom.refresh_from_db()
+        self.article.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+        self.assertEqual(standard.available_quantity, 2)
+        self.assertEqual(standard.status, LineStatus.TO_ORDER)
+        self.assertEqual(custom.available_quantity, 0)
+        self.assertEqual(self.article.stock, 0)
+
+    def test_lines_cannot_change_after_confirmation(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.confirm()
+        with self.assertRaises(ValidationError):
+            order.add_line(self.article, 1, [])
+
+    def test_cancel_only_from_draft(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.confirm()
+        with self.assertRaises(ValidationError):
+            order.cancel()
+
+    def test_payment_cannot_exceed_residual(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.confirm()
+        order.add_payment(Decimal('200.00'), PaymentMethod.CARD)
+        self.assertEqual(order.get_residual(), Decimal('300.00'))
+        with self.assertRaises(ValidationError):
+            order.add_payment(Decimal('300.01'), PaymentMethod.CASH)
+
+    def test_supply_with_different_manufacturers_is_rejected(self):
+        other_manufacturer = Manufacturer.objects.create(
+            name='Altra Srl', phone_number='0722', email='a@a.it')
+        other_article = Article.objects.create(
+            manufacturer=other_manufacturer, name='Tavolo', room='KITCHEN', type='TABLE',
+            dimensions='100x100', material='Legno', color='Noce', finish='Lucido',
+            base_price=Decimal('300.00'), stock=0, reorder_threshold=0)
+        order = self.new_order()
+        line_1 = order.add_line(self.article, 3, [])
+        line_2 = order.add_line(other_article, 1, [])
+        order.confirm()
+        line_1.refresh_from_db()
+        line_2.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            order.request_supply([line_1, line_2], date.today() + timedelta(days=5))
+
+    def test_shipment_date_cannot_precede_arrival(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [self.red])
+        order.confirm()
+        line.refresh_from_db()
+        arrival = date.today() + timedelta(days=5)
+        order.request_supply([line], arrival)
+        with self.assertRaises(ValidationError):
+            order.plan_shipment('Via Roma', '1', '61032', 'Fano', arrival - timedelta(days=1))
+        shipment = order.plan_shipment('Via Roma', '1', '61032', 'Fano', arrival)
+        self.assertEqual(shipment.order, order)
+
+    def test_shipment_cycle_and_completion_blocked_until_delivered(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [])  # coperta dalla giacenza: riga subito disponibile
+        order.confirm()
+        order.add_payment(order.get_total(), PaymentMethod.CASH)
+        shipment = order.plan_shipment('Via Roma', '1', '61032', 'Fano', date.today())
+
+        with self.assertRaises(ValidationError):  # non si consegna senza il transito
+            shipment.deliver(date.today())
+        self.assertFalse(order.can_be_completed())  # spedizione non ancora consegnata
+
+        shipment.start_transit()
+        shipment.deliver(date.today())
+        self.assertEqual(shipment.status, ShipmentStatus.DELIVERED)
+        self.assertTrue(order.can_be_completed())
+
+    def test_full_order_flow_until_completion(self):
+        order = self.new_order()
+        standard = order.add_line(self.article, 3, [])
+        custom = order.add_line(self.article, 1, [self.red])
+        order.confirm()
+        self.assertFalse(order.can_be_completed())
+
+        standard.refresh_from_db()
+        custom.refresh_from_db()
+        order.request_supply([standard, custom], date.today() + timedelta(days=5))
+        standard.refresh_from_db()
+        custom.refresh_from_db()
+        order.register_arrival([standard, custom])
+        order.add_payment(order.get_total(), PaymentMethod.BANK_TRANSFER)
+        self.assertTrue(order.can_be_completed())
+
+        order.complete()
+        self.assertEqual(order.status, OrderStatus.COMPLETED)
+
+
+class ServicesTestCase(DatiDiProva):
+    def test_login_with_correct_and_wrong_password(self):
+        Employee.objects.create_user(
+            email='a@a.it', password='Segreta12345', first_name='Anna', last_name='Neri')
+        self.assertEqual(auth.login('a@a.it', 'Segreta12345').email, 'a@a.it')
+        with self.assertRaises(ValidationError):
+            auth.login('a@a.it', 'sbagliata')
+
+    def test_add_employee_rejects_weak_password_and_duplicate_email(self):
+        with self.assertRaises(ValidationError):
+            auth.add_employee('Anna', 'Neri', 'a@a.it', '1234', 'STANDARD')
+        auth.add_employee('Anna', 'Neri', 'a@a.it', 'Segreta12345', 'STANDARD')
+        with self.assertRaises(ValidationError):
+            auth.add_employee('Anna', 'Neri', 'a@a.it', 'Segreta12345', 'STANDARD')
+
+    def test_filter_articles_by_room(self):
+        self.assertEqual(list(catalog.filter_articles(room='LIVING_ROOM')), [self.article])
+        self.assertEqual(list(catalog.filter_articles(room='KITCHEN')), [])
+
+    def test_search_customers_by_surname_and_tax_code(self):
+        self.assertEqual(list(customer.search_customers('rossi')), [self.customer])
+        self.assertEqual(list(customer.search_customers('RSSMRA80')), [self.customer])
+        with self.assertRaises(ValidationError):
+            customer.search_customers('   ')
+
+    def test_confirm_order_service(self):
+        order = order_service.create_order(self.customer.id)
+        order_service.add_line(order.id, self.article.id, 1, [])
+        order_service.confirm_order(order.id)
+        order.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+
+    def test_low_stock_articles(self):
+        self.assertEqual(list(stock.get_low_stock_articles()), [])
+        stock.update_stock(self.article.id, 0)
+        self.assertEqual(list(stock.get_low_stock_articles()), [self.article])

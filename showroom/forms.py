@@ -48,19 +48,15 @@ class ArticleDataForm(forms.Form):
 class AddArticleForm(ArticleDataForm):
     """In inserimento si scelgono anche produttore e giacenza iniziale."""
     manufacturer = forms.ModelChoiceField(
-        label='Produttore', queryset=Manufacturer.objects.none()
+        label='Produttore', queryset=Manufacturer.objects.order_by('name')
     )
     stock = forms.IntegerField(label='Giacenza iniziale', min_value=0)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['manufacturer'].queryset = catalog.get_manufacturers()
 
 
 class ArticleFilterForm(forms.Form):
     """Tutti i filtri sono facoltativi."""
     manufacturer = forms.ModelChoiceField(
-        label='Produttore', queryset=Manufacturer.objects.none(),
+        label='Produttore', queryset=Manufacturer.objects.order_by('name'),
         required=False, empty_label='Tutti',
     )
     room = forms.ChoiceField(
@@ -69,10 +65,6 @@ class ArticleFilterForm(forms.Form):
     article_type = forms.ChoiceField(
         label='Tipologia', required=False, choices=[('', 'Tutte')] + list(ArticleType.choices)
     )
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['manufacturer'].queryset = catalog.get_manufacturers()
 
 
 class CompatibilityForm(forms.Form):

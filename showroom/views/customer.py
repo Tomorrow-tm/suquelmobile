@@ -1,7 +1,7 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.urls import reverse
-from django.views.generic import FormView
+from django.views.generic import TemplateView
 from showroom.forms import CustomerDataForm, CustomerSearchForm, RegisterCustomerForm
 from showroom.services import customer
 from django.shortcuts import get_object_or_404
@@ -18,7 +18,7 @@ class RegisterCustomerView(LoginRequiredMixin, ServiceFormView):
     extra_context = {'title': 'Registra cliente'}
 
     def call_service(self, data):
-        self.new_customer = customer.register_customer(
+        customer.register_customer(
             data['customer_type'], data['first_name'], data['last_name'], data['tax_code'],
             data['company_name'], data['vat_number'], data['email'], data['phone_number'],
         )
@@ -27,10 +27,9 @@ class RegisterCustomerView(LoginRequiredMixin, ServiceFormView):
         return reverse('customer_search')
 
 
-class CustomerSearchView(LoginRequiredMixin, FormView):
+class CustomerSearchView(LoginRequiredMixin, TemplateView):
     """RF4 Cerca cliente. Il parametro ?next=... dice dove mandare il cliente scelto."""
     template_name = 'showroom/customer_search.html'
-    form_class = CustomerSearchForm
 
     # Azioni possibili dopo la ricerca: nome dell'URL -> etichetta del pulsante
     ACTIONS = {
@@ -38,31 +37,26 @@ class CustomerSearchView(LoginRequiredMixin, FormView):
         'customer_orders': 'Ordini',
     }
 
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        if self.request.method == 'GET' and 'text' in self.request.GET:
-            kwargs['data'] = self.request.GET
-        return kwargs
-
-    def get(self, request, *args, **kwargs):
-        form = self.get_form()
-        results = None
-        if form.is_bound:
-            if form.is_valid():
-                try:
-                    results = customer.search_customers(form.cleaned_data['text'])
-                except ValidationError as error:
-                    form.add_error(None, error.messages)
-        return self.render_to_response(self.get_context_data(form=form, results=results))
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         next_url = self.request.GET.get('next', 'edit_customer')
         if next_url not in self.ACTIONS:
             next_url = 'edit_customer'
-        context.update(next_url=next_url, action_label=self.ACTIONS[next_url])
-        return context
+        results = None
+        if 'text' in self.request.GET:
+            form = CustomerSearchForm(self.request.GET)
+            if form.is_valid():
+                try:
+                    results = customer.search_customers(form.cleaned_data['text'])
+                except ValidationError as error:
+                    form.add_error(None, error.messages)
+        else:
+            form = CustomerSearchForm()
 
+        context.update(form=form, results=results, next_url=next_url,
+                       action_label=self.ACTIONS[next_url])
+        return context
+    
 
 class EditCustomerView(LoginRequiredMixin, ServiceFormView):
     """RF5 Modifica cliente (il tipo non è modificabile)."""

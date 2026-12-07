@@ -2,7 +2,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from showroom.models import Article, Customer, Option, Order, OrderLine, PaymentMethod
-from showroom.models.order import validate_options
 from .common import get_locked_order
 
 
@@ -30,13 +29,6 @@ def get_order(order_id):
 def get_customer_orders(customer_id):
     """Dal più recente al meno recente."""
     return Order.objects.filter(customer_id=customer_id).order_by('-created_at', '-id')
-
-
-def get_line_price(article_id, option_ids):
-    article = get_object_or_404(Article, pk=article_id)
-    options = _get_options(option_ids)
-    validate_options(article, options)
-    return article.calculate_price(options)
 
 
 @transaction.atomic

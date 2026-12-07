@@ -95,9 +95,6 @@ class Article(models.Model):
         self.stock -= quantity
         self.save()
 
-    def is_below_threshold(self):
-        return self.stock < self.reorder_threshold
-
     def get_available_options(self):
         return self.compatibilities.filter(is_available=True).select_related('option')
 
