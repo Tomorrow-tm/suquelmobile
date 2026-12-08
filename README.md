@@ -1,111 +1,124 @@
-# Setup Django — SuQuelMobile
+# SuQuelMobile
 
-## Prerequisiti
+Gestionale per lo showroom di arredamento SuQuelMobile (progetto di Ingegneria del Software).
+I dipendenti gestiscono catalogo, clienti, ordini, approvvigionamento, spedizioni,
+pagamenti e magazzino.
 
-Python 3.12 o superiore. Django 6.1 supporta Python 3.12–3.15 ([compatibilità](https://docs.djangoproject.com/en/6.1/releases/6.1/)).
+**Tecnologie:** Python 3.12+, Django 5.2, MySQL 8.0 o 8.4.
+Usare **Django 5.2** (non la 6.x, che non supporta MySQL 8.0): la versione giusta è già in `requirements.txt`.
+
+## 1. Prerequisiti
+
+Servono: **Python 3.12+**, **Git**, **MySQL con MySQL Workbench** e **VS Code**.
+Dopo ogni installazione **chiudere e riaprire VS Code/il terminale**, altrimenti i comandi non vengono riconosciuti.
 
 ### Windows
 
-Scaricare e installare Python 3.15 usando l’installer dal [sito ufficiale](https://www.python.org/downloads/windows/). Nell’installer selezionare **Add Python to PATH**.
+1. **Python** (3.12 o successivo): scaricare l'installer da https://www.python.org/downloads/windows/ ed eseguirlo, **spuntando "Add python.exe to PATH"** nella prima schermata.
+   Verifica (PowerShell): `python --version`
+2. **Git**: scaricare da https://git-scm.com/download/win e installare lasciando tutte le opzioni predefinite.
+   Verifica: `git --version`
+   Poi configurare nome ed e-mail (gli stessi dell'account GitHub):
+   ```
+   git config --global user.name "Nome Cognome"
+   git config --global user.email "email@esempio.it"
+   ```
+3. **MySQL Server e Workbench** (versione 8.0 o 8.4): scaricare il "MySQL Installer" da https://dev.mysql.com/downloads/installer/ e installare *MySQL Server* e *MySQL Workbench*. Durante l'installazione **annotare la password dell'utente `root`**: servirà nel file `.env`.
+4. **VS Code**: scaricare da https://code.visualstudio.com/ e installare le estensioni **Python** (Microsoft) e **Django** dal pannello Estensioni (Ctrl+Shift+X).
 
-## senza ambiente virtuale
-
-```apri powershell o cmd nella root dove vuoi inserire il progetto
-py -3.15 --version
-py -3.15 -m pip install --upgrade pip
-py -3.15 -m pip install --user Django==6.1.4 asgiref==3.13.0 sqlparse==0.6.1 tzdata==2026.6
-py -3.15 -m pip freeze --user > requirements.txt
-
-py -3.15 -m django startproject config .
-py -3.15 manage.py startapp showroom
-```
-
-## per avviare il server in locale
-```
-py manage.py runserver
-```
-
-### Linux — Ubuntu/Debian
+### Linux (Ubuntu/Debian)
 
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-pip
-python3 --version
+sudo apt install -y python3 python3-pip python3-venv git libmysqlclient-dev pkg-config build-essential python3-dev
+sudo apt install -y mysql-server
+sudo systemctl start mysql
 ```
+- Verifica: `python3 --version` e `git --version`.
+- Configurare Git come sopra (`git config --global ...`).
+- MySQL Workbench (facoltativo): https://dev.mysql.com/downloads/workbench/ oppure usare il terminale: `sudo mysql`.
+- Il `root` di MySQL su Ubuntu può non avere password: in tal caso creare un utente dedicato da `sudo mysql`:
+  ```sql
+  CREATE USER 'suquel'@'localhost' IDENTIFIED BY 'scegli_una_password';
+  GRANT ALL PRIVILEGES ON *.* TO 'suquel'@'localhost';
+  ```
+  e usare quell'utente e quella password nel file `.env` (`DB_USER`, `DB_PASSWORD`).
+- VS Code: https://code.visualstudio.com/ (pacchetto `.deb`), con le estensioni Python e Django.
 
-## senza ambiente virtuale
+### macOS
 
+Con Homebrew (https://brew.sh):
 ```bash
-mkdir SuQuelMobile
-cd SuQuelMobile
-
-python3 --version
-python3 -m pip install --upgrade pip
-python3 -m pip install --user Django==6.1.4 asgiref==3.13.0 sqlparse==0.6.1 tzdata==2026.6
-python3 -m pip freeze --user > requirements.txt
-
-python3 -m django startproject config .
-python3 manage.py startapp showroom
+brew install python git mysql pkg-config
+brew services start mysql
 ```
+VS Code e Workbench si scaricano dai link sopra.
 
-Se `pip` segnala `externally-managed-environment`, usare la procedura con ambiente virtuale.
+### Controllo finale
 
-## Windows con ambiente virtuale (`.venv`)
-
-```powershell
-mkdir SuQuelMobile
-cd SuQuelMobile
-
-py -3.15 --version
-py -3.15 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-python -m pip install --upgrade pip
-python -m pip install Django==6.1.4 asgiref==3.13.0 sqlparse==0.6.1 tzdata==2026.6
-pip freeze > requirements.txt
-
-django-admin startproject config .
-python manage.py startapp showroom
+Dal terminale i seguenti comandi devono rispondere con un numero di versione:
 ```
-
-## Linux con ambiente virtuale (`.venv`)
-
-```bash
-sudo apt update
-sudo apt install -y python3 python3-pip python3-venv
-python3 --version
-
-mkdir SuQuelMobile
-cd SuQuelMobile
-
-python3 -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
-python -m pip install Django==6.1.4 asgiref==3.13.0 sqlparse==0.6.1 tzdata==2026.6
-pip freeze > requirements.txt
-
-django-admin startproject config .
-python manage.py startapp showroom
+python --version      (su Linux/Mac: python3 --version)
+git --version
+mysql --version
 ```
+Se `mysql` non viene riconosciuto su Windows ma Workbench funziona, non è un problema: serve solo il server in esecuzione.
 
-## Pacchetti registrati
+## 2. Installazione (una volta sola)
 
-Il comando `pip freeze > requirements.txt` registra i pacchetti installati nell’ambiente attivo. Il file atteso è:
+1. Scaricare il progetto (**non** eseguire `startproject` o `startapp`: esistono già):
+   ```
+   git clone https://github.com/TUO_UTENTE/suquelmobile.git
+   cd suquelmobile
+   ```
+2. Creare e attivare l'ambiente virtuale:
+   - Windows (PowerShell): `python -m venv .venv` poi `.venv\Scripts\Activate.ps1`
+     (se dà errore di permessi: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`)
+   - Linux/Mac: `python3 -m venv .venv` poi `source .venv/bin/activate`
 
-```text
-asgiref==3.13.0
-Django==6.1.4
-sqlparse==0.6.1
-tzdata==2026.6
+   Quando funziona compare `(.venv)` all'inizio della riga. In VS Code: *Ctrl+Shift+P → Python: Select Interpreter* e scegliere quello in `.venv`.
+3. Installare le librerie:
+   ```
+   pip install -r requirements.txt
+   ```
+   (Su Ubuntu, se compare `externally-managed-environment`, significa che l'ambiente virtuale non è attivo.)
+4. In MySQL Workbench creare un database vuoto chiamato `suquelmobile`, con codifica `utf8mb4`.
+5. Copiare `.env.example` in `.env` e inserire la propria password MySQL.
+   Il file `.env` contiene dati personali e **non va mai caricato su GitHub** (è già escluso da `.gitignore`).
+6. Creare le tabelle e il primo amministratore:
+   ```
+   python manage.py migrate
+   python manage.py createsuperuser
+   ```
+
+## 3. Avvio
+
 ```
-
-Per installarli successivamente da `requirements.txt`:
-
-```bash
-python -m pip install -r requirements.txt
+python manage.py runserver
 ```
+Aprire http://127.0.0.1:8000 e accedere con l'amministratore creato.
+Solo gli amministratori possono aggiungere dipendenti e modificare il catalogo.
 
-## `.env.example`
+## 4. Test
 
-Con la configurazione SQLite attuale, `.env.example` non viene usato e può essere rimosso. Django non legge automaticamente i file `.env`; `python-dotenv` serve solo se si decide di caricare configurazioni da un file `.env`.
+```
+python manage.py test
+```
+Devono passare tutti i test (`OK`). Il database di prova è temporaneo: i dati veri non vengono toccati.
+
+## 5. Lavorare in gruppo
+
+- Prima di iniziare: `git pull`. Dopo aver lavorato: `git add .`, `git commit -m "descrizione"`, `git push`.
+- Dopo un `git pull`, se compaiono nuove migrazioni: `python manage.py migrate`.
+- Se si cambia un modello: `python manage.py makemigrations`, poi commit e push della migrazione
+  (cartella `showroom/migrations/`) e avvisare gli altri.
+- Dividersi i file per evitare conflitti.
+- Non aggiungere nuove librerie senza aggiornare `requirements.txt` (`pip freeze > requirements.txt`).
+
+## 6. Struttura del codice
+
+- `showroom/models/`: dati e regole di business (`people.py`, `catalog.py`, `order.py`)
+- `showroom/services/`: i controller del progetto (un modulo per controller)
+- `showroom/views/`, `forms.py`, `urls.py`, `templates/`: pagine web
+- `showroom/tests.py`: unit test
+- `config/`: impostazioni del progetto Django
