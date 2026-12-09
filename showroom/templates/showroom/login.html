@@ -1,9 +1,51 @@
-{% extends 'showroom/base.html' %}
-{% block content %}
-<h1>Accedi</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Accedi</button>
-</form>
-{% endblock %}
+{% load static %}
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f2ee">
+    <title>Accedi | SuQuelMobile</title>
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+<body class="login-page">
+<main class="form-signin w-100 m-auto">
+    <form method="post">
+        {% csrf_token %}
+        <p class="login-eyebrow mb-2">SuQuelMobile · Area dipendenti</p>
+        <h1 class="h3 mb-2 fw-semibold">Accedi al gestionale</h1>
+        <p class="login-intro mb-4">Inserisci le credenziali aziendali per continuare.</p>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2" role="alert">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="login-field login-email-field">
+            <label for="{{ form.email.id_for_label }}">Indirizzo e-mail</label>
+            {{ form.email }}
+        </div>
+        {% if form.email.errors %}
+        <div class="login-field-errors" role="alert">
+            {% for error in form.email.errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="login-field login-password-field">
+            <label for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}
+        </div>
+        {% if form.password.errors %}
+        <div class="login-field-errors" role="alert">
+            {% for error in form.password.errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        <button class="btn btn-login w-100 py-2 mt-3" type="submit">Accedi</button>
+    </form>
+</main>
+</body>
+</html>

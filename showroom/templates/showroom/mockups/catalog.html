@@ -1,0 +1,87 @@
+{% extends 'showroom/mockups/base.html' %}
+{% block title %}Catalogo{% endblock %}
+{% block content %}
+<div class="page-heading catalog-heading">
+    <div>
+        <p class="eyebrow">COLLEZIONE · 2025</p>
+        <h1>Catalogo</h1>
+        <p class="page-lead">Arredi e complementi selezionati per la casa.</p>
+    </div>
+    <div class="catalog-search input-group">
+        <span class="input-group-text" aria-hidden="true">⌕</span>
+        <input id="catalog-search" type="search" class="form-control" placeholder="Cerca un articolo" aria-label="Cerca un articolo">
+    </div>
+</div>
+
+<div class="catalog-layout">
+    <aside class="filter-panel" aria-label="Filtri catalogo">
+        <div class="filter-heading"><h2>Filtra articoli</h2><button class="filter-reset" type="button" id="filter-reset">Azzera</button></div>
+        <div class="filter-group">
+            <h3>Ambiente</h3>
+            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Soggiorno"><span class="form-check-label">Soggiorno</span></label>
+            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Camera"><span class="form-check-label">Camera da letto</span></label>
+            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Cucina"><span class="form-check-label">Cucina</span></label>
+        </div>
+        <div class="filter-group">
+            <h3>Tipologia</h3>
+            <select id="catalog-kind" class="form-select form-select-sm" aria-label="Filtra per tipologia">
+                <option value="">Tutte le tipologie</option>
+                <option value="Divano">Divani</option><option value="Poltrona">Poltrone</option>
+                <option value="Tavolo">Tavoli</option><option value="Letto">Letti</option>
+                <option value="Accessorio">Complementi</option>
+            </select>
+        </div>
+        <div class="filter-footnote">Selezione in esposizione<br><span>6 articoli da scoprire</span></div>
+    </aside>
+
+    <section class="catalog-results" aria-label="Articoli disponibili">
+        <div class="results-toolbar"><span><strong id="catalog-count">6</strong> articoli</span><label class="sort-control">Ordina per <select class="form-select form-select-sm" aria-label="Ordina articoli"><option>In evidenza</option><option>Nome</option><option>Prezzo crescente</option></select></label></div>
+        <div class="row row-cols-1 row-cols-lg-2 row-cols-xxl-3 g-4 product-grid" id="product-grid">
+            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Divano" data-search="divano nuvola ligne studio soggiorno">
+                <article class="card product-card h-100">
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='divano-nuvola' %}" aria-label="Dettaglio Divano Nuvola">
+                        <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" class="card-img-top product-card-image" alt="Divano verde in un soggiorno luminoso">
+                    </a>
+                    <div class="card-body d-flex flex-column">
+                        <div class="product-card-meta"><span>Soggiorno</span><span>Ligne Studio</span></div>
+                        <h2 class="card-title h5">Divano Nuvola</h2>
+                        <p class="product-description">Linee essenziali, seduta ampia e rivestimento in tessuto sfoderabile.</p>
+                        <div class="product-card-bottom mt-auto"><strong class="product-price">€ 1.890,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='divano-nuvola' %}">Dettaglio</a></div>
+                    </div>
+                </article>
+            </div>
+            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Poltrona" data-search="poltrona olmo casa forma soggiorno">
+                <article class="card product-card h-100">
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}" aria-label="Dettaglio Poltrona Olmo"><img src="https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" class="card-img-top product-card-image" alt="Poltrona di design in tessuto chiaro"></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Soggiorno</span><span>Casa Forma</span></div><h2 class="card-title h5">Poltrona Olmo</h2><p class="product-description">Una seduta compatta con struttura in legno e rivestimento naturale.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 690,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}">Dettaglio</a></div></div>
+                </article>
+            </div>
+            <div class="col product-card-wrap" data-category="Cucina" data-kind="Tavolo" data-search="tavolo nord forma legno cucina">
+                <article class="card product-card h-100">
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='tavolo-nord' %}" aria-label="Dettaglio Tavolo Nord"><img src="https://images.unsplash.com/photo-1604578762246-41134e37f9cc?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" class="card-img-top product-card-image" alt="Tavolo da pranzo in legno con sedie coordinate"></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Cucina</span><span>Forma Legno</span></div><h2 class="card-title h5">Tavolo Nord</h2><p class="product-description">Tavolo da pranzo in rovere, progettato per l’uso quotidiano.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 1.140,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='tavolo-nord' %}">Dettaglio</a></div></div>
+                </article>
+            </div>
+            <div class="col product-card-wrap" data-category="Camera" data-kind="Letto" data-search="letto aria ligne studio camera">
+                <article class="card product-card h-100">
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='letto-aria' %}" aria-label="Dettaglio Letto Aria"><img src="https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" class="card-img-top product-card-image" alt="Camera da letto con letto matrimoniale"></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Camera</span><span>Ligne Studio</span></div><h2 class="card-title h5">Letto Aria</h2><p class="product-description">Letto matrimoniale con testiera imbottita e profilo sottile.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 1.490,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='letto-aria' %}">Dettaglio</a></div></div>
+                </article>
+            </div>
+            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Accessorio" data-search="lampada lume casa forma soggiorno">
+                <article class="card product-card h-100">
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='lampada-lume' %}" aria-label="Dettaglio Lampada Lume"><img src="https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" class="card-img-top product-card-image" alt="Lampada da terra in un ambiente domestico"></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Soggiorno</span><span>Casa Forma</span></div><h2 class="card-title h5">Lampada Lume</h2><p class="product-description">Lampada da terra orientabile, con finitura opaca e luce calda.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 260,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='lampada-lume' %}">Dettaglio</a></div></div>
+                </article>
+            </div>
+            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Accessorio" data-search="madia levante forma legno soggiorno">
+                <article class="card product-card h-100">
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='madia-levante' %}" aria-label="Dettaglio Madia Levante"><img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" class="card-img-top product-card-image" alt="Madia in legno in un soggiorno contemporaneo"></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Soggiorno</span><span>Forma Legno</span></div><h2 class="card-title h5">Madia Levante</h2><p class="product-description">Contenitore a tre ante, con vani interni regolabili.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 980,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='madia-levante' %}">Dettaglio</a></div></div>
+                </article>
+            </div>
+        </div>
+        <p id="catalog-empty" class="empty-state d-none">Nessun articolo corrisponde ai filtri selezionati.</p>
+    </section>
+</div>
+{% endblock %}

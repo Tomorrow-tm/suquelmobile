@@ -1,11 +1,40 @@
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LogoutView
 from django.urls import path
+from django.views.generic import TemplateView
 from showroom.views import catalog, customer, order, procurement, shipment, stock
 from showroom.views.auth import AddEmployeeView, EmployeeLoginView
 from showroom.views.home import HomeView
 
 urlpatterns = [
-    path('', HomeView.as_view(), name='home'),
+    path('', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/catalog.html',
+    )), name='home'),
+    path('dashboard/', HomeView.as_view(), name='dashboard'),
+    path('mockups/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/catalog.html',
+    )), name='mockup_home'),
+    path('mockups/catalogo/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/catalog.html',
+    )), name='mockup_catalog'),
+    path('mockups/articoli/<slug:slug>/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/article_detail.html',
+    )), name='mockup_article_detail'),
+    path('mockups/carrello/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/cart.html',
+    )), name='mockup_cart'),
+    path('mockups/checkout/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/checkout.html',
+    )), name='mockup_checkout'),
+    path('mockups/dipendenti/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/employees.html',
+    )), name='mockup_employees'),
+    path('mockups/clienti/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/customers.html',
+    )), name='mockup_customers'),
+    path('mockups/ordini/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/orders.html',
+    )), name='mockup_orders'),
     path('login/', EmployeeLoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
     path('employees/new/', AddEmployeeView.as_view(), name='add_employee'),

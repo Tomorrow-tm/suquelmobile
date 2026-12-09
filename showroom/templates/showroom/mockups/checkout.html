@@ -1,0 +1,48 @@
+{% extends 'showroom/mockups/base.html' %}
+{% block title %}Conferma ordine{% endblock %}
+{% block content %}
+<div class="page-heading compact-heading">
+    <div><p class="eyebrow">ULTIMO PASSAGGIO</p><h1>Conferma ordine</h1><p class="page-lead">Completa consegna e pagamento per registrare la vendita.</p></div>
+    <a class="text-link" href="{% url 'mockup_cart' %}">← Torna al carrello</a>
+</div>
+<div class="checkout-layout">
+    <form class="checkout-form" id="checkout-form">
+        <section class="checkout-section">
+            <div class="section-title"><span class="step-number">1</span><div><h2>Consegna</h2><p>Scegli il ritiro o la consegna a domicilio.</p></div></div>
+            <div class="delivery-options">
+                <label class="choice-card"><input type="radio" name="delivery" value="showroom"><span><strong>Ritiro in showroom</strong><small>Nessun indirizzo necessario</small></span></label>
+                <label class="choice-card selected"><input type="radio" name="delivery" value="home" checked><span><strong>Consegna a domicilio</strong><small>Indica indirizzo e data prevista</small></span></label>
+            </div>
+            <div class="address-fields" id="address-fields">
+                <div class="row g-3">
+                    <div class="col-8"><label class="form-label" for="street">Indirizzo</label><input id="street" class="form-control" placeholder="Via Roma" autocomplete="street-address" required></div>
+                    <div class="col-4"><label class="form-label" for="street-number">N. civico</label><input id="street-number" class="form-control" placeholder="12" required></div>
+                    <div class="col-4"><label class="form-label" for="postal-code">CAP</label><input id="postal-code" class="form-control" placeholder="40121" inputmode="numeric" required></div>
+                    <div class="col-8"><label class="form-label" for="city">Comune</label><input id="city" class="form-control" placeholder="Bologna" autocomplete="address-level2" required></div>
+                    <div class="col-6"><label class="form-label" for="delivery-date">Data prevista</label><input id="delivery-date" class="form-control" type="date" required></div>
+                </div>
+            </div>
+        </section>
+        <section class="checkout-section payment-section">
+            <div class="section-title"><span class="step-number">2</span><div><h2>Pagamento</h2><p>Registra il metodo e l’importo versato.</p></div></div>
+            <div class="row g-3 align-items-end">
+                <div class="col-7"><label class="form-label" for="payment-method">Modalità di pagamento</label><select class="form-select" id="payment-method" required><option>Bonifico</option><option>Carta</option><option>Contanti</option><option>Assegno</option></select></div>
+                <div class="col-5"><label class="form-label" for="payment-amount">Importo versato (€)</label><input class="form-control" id="payment-amount" type="number" min="0" step="0.01" value="3530.00" required></div>
+            </div>
+        </section>
+        <button class="btn btn-dark btn-lg w-100" type="submit" id="demo-confirm-order">Conferma ordine</button>
+        <p class="checkout-disclaimer">Schermata dimostrativa: la conferma non registra dati.</p>
+    </form>
+    <aside class="order-summary checkout-summary">
+        <p class="eyebrow">RIEPILOGO</p><h2>Ordine O-2025-019</h2>
+        <div class="checkout-line"><span>Divano Nuvola <small>× 1</small></span><strong>€ 1.890,00</strong></div>
+        <div class="checkout-line"><span>Poltrona Olmo <small>× 2</small></span><strong>€ 1.380,00</strong></div>
+        <div class="checkout-line"><span>Lampada Lume <small>× 1</small></span><strong>€ 260,00</strong></div>
+        <hr>
+        <div class="summary-total"><span>Totale ordine</span><strong>€ 3.530,00</strong></div>
+        <div class="balance-box"><span>Residuo dopo il pagamento</span><strong id="payment-residual">€ 0,00</strong></div>
+        <p class="summary-note">Il residuo viene calcolato sottraendo l’importo versato dal totale.</p>
+    </aside>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="demo-toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true"><div class="d-flex"><div class="toast-body">Ordine confermato in modalità dimostrativa.</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-toast-dismiss aria-label="Chiudi"></button></div></div></div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% load static %}
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f3ef">
+    <title>{% block title %}Gestionale{% endblock %} | SuQuelMobile</title>
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/mockups.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="app-shell">
+    <header class="app-header">
+        <nav class="navbar navbar-expand app-nav" aria-label="Navigazione principale">
+            <div class="container-fluid nav-content">
+                <div class="navbar-nav flex-row nav-links">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'mockup_home' or request.resolver_match.url_name == 'mockup_catalog' %}active{% endif %}" href="{% url 'mockup_catalog' %}">Catalogo</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'mockup_cart' or request.resolver_match.url_name == 'mockup_checkout' %}active{% endif %}" href="{% url 'mockup_cart' %}">Carrello</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'mockup_employees' %}active{% endif %}" href="{% url 'mockup_employees' %}">Dipendenti</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'mockup_customers' %}active{% endif %}" href="{% url 'mockup_customers' %}">Clienti</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'mockup_orders' %}active{% endif %}" href="{% url 'mockup_orders' %}">Ordini</a>
+                </div>
+                <div class="nav-account">
+                    <span class="employee-chip"><span class="employee-dot"></span>{{ request.user.email }}</span>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-logout" type="submit">Esci</button>
+                    </form>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container-fluid page-container">
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{% static 'js/mockups.js' %}" defer></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
