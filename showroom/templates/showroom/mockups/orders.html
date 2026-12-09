@@ -1,7 +1,7 @@
 {% extends 'showroom/mockups/base.html' %}
 {% block title %}Ordini{% endblock %}
 {% block content %}
-<div class="page-heading list-heading"><div><p class="eyebrow">VENDITE</p><h1>Ordini</h1><p class="page-lead">Riepilogo degli ordini e del loro avanzamento.</p></div><a class="btn btn-dark" href="{% url 'mockup_catalog' %}">+ Nuovo ordine</a></div>
+<div class="page-heading list-heading"><div><h1>Ordini</h1></div><a class="btn btn-dark" href="{% url 'mockup_catalog' %}">+ Nuovo ordine</a></div>
 <div class="list-summary"><span><strong>5</strong> ordini recenti</span><label class="status-filter">Stato <select id="order-status-filter" class="form-select form-select-sm"><option value="">Tutti</option><option>Bozza</option><option>Confermato</option><option>In preparazione</option><option>Completato</option><option>Annullato</option></select></label><span class="list-summary-caption">Dati di esempio · non collegati al database</span></div>
 <div class="table-card"><div class="table-responsive"><table class="table align-middle data-table"><thead><tr><th>Ordine</th><th>Data</th><th>Cliente</th><th>Totale</th><th>Stato</th><th class="text-end">Azioni</th></tr></thead><tbody id="orders-table">
 <tr data-status="In preparazione"><td class="table-code">O-2025-018</td><td>12/06/2025</td><td><strong>Elena Ferri</strong></td><td>€ 2.580,00</td><td><span class="badge rounded-pill text-bg-warning order-status">In preparazione</span></td><td class="text-end"><span class="text-body-tertiary">—</span></td></tr>

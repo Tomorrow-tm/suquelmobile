@@ -13,9 +13,7 @@
 <main class="form-signin w-100 m-auto">
     <form method="post">
         {% csrf_token %}
-        <p class="login-eyebrow mb-2">SuQuelMobile · Area dipendenti</p>
-        <h1 class="h3 mb-2 fw-semibold">Accedi al gestionale</h1>
-        <p class="login-intro mb-4">Inserisci le credenziali aziendali per continuare.</p>
+        <h1 class="h3 mb-4 fw-semibold">Accedi</h1>
 
         {% if form.non_field_errors %}
         <div class="alert alert-danger py-2" role="alert">
