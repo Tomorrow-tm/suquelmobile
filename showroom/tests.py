@@ -117,6 +117,50 @@ class OrderTestCase(DatiDiProva):
         order.add_line(self.article, 1, [self.red])
         self.assertEqual(order.get_total(), Decimal('2050.00'))
 
+    def test_draft_price(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [])
+        self.assertEqual(order.get_total(), Decimal('500.00'))
+        self.article.base_price = Decimal('600.00')
+        self.article.save()
+        self.assertEqual(order.get_total(), Decimal('600.00'))
+        order.confirm()
+        line.refresh_from_db()
+        self.assertEqual(line.unit_price, Decimal('600.00'))
+        self.article.base_price = Decimal('700.00')
+        self.article.save()
+        self.assertEqual(order.get_total(), Decimal('600.00'))
+
+    def test_surcharge(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [self.red])
+        self.assertEqual(order.get_total(), Decimal('550.00'))
+        compatibility = Compatibility.objects.get(
+            article=self.article,
+            option=self.red
+        )
+        compatibility.surcharge = Decimal('100.00')
+        compatibility.save()
+        self.assertEqual(order.get_total(), Decimal('600.00'))
+        order.confirm()
+        line.refresh_from_db()
+        self.assertEqual(line.unit_price, Decimal('600.00'))
+        compatibility.surcharge = Decimal('150.00')
+        compatibility.save()
+        self.assertEqual(order.get_total(), Decimal('600.00'))
+
+    def test_cancelled_price(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [])
+        self.article.base_price = Decimal('600.00')
+        self.article.save()
+        order.cancel()
+        line.refresh_from_db()
+        self.assertEqual(line.unit_price, Decimal('600.00'))
+        self.article.base_price = Decimal('700.00')
+        self.article.save()
+        self.assertEqual(order.get_total(), Decimal('600.00'))
+
     def test_zero_quantity(self):
         with self.assertRaises(ValidationError):
             self.new_order().add_line(self.article, 0, [])

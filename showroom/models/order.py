@@ -120,7 +120,6 @@ class Order(models.Model):
             line.unit_price = line.article.calculate_price(options)
             line.save()
 
-
     def confirm(self):
         self._require_draft()
         lines = list(self.lines.all())
@@ -128,14 +127,21 @@ class Order(models.Model):
             raise ValidationError('Un ordine senza righe non può essere confermato.')
         with transaction.atomic():
             for line in lines:
+                line.unit_price = line.get_unit_price()
                 line.assign_availability()
             self.status = OrderStatus.CONFIRMED
             self.save()
 
     def cancel(self):
         self._require_draft()
-        self.status = OrderStatus.CANCELLED
-        self.save()
+
+        with transaction.atomic():
+            for line in self.lines.all():
+                line.unit_price = line.get_unit_price()
+                line.save(update_fields=['unit_price'])
+
+            self.status = OrderStatus.CANCELLED
+            self.save()
 
 
     def get_total(self):
@@ -268,10 +274,18 @@ class OrderLine(models.Model):
         return self.options.exists()
 
     def get_subtotal(self):
-        return self.unit_price * self.quantity
+        return self.get_unit_price() * self.quantity
 
     def get_to_order_quantity(self):
         return self.quantity - self.available_quantity
+
+    def get_unit_price(self):
+        if self.order.status == OrderStatus.DRAFT:
+            return self.article.calculate_price(
+               list(self.options.all())
+        )
+
+        return self.unit_price
 
     def assign_availability(self):
         if self.is_customized():
@@ -300,7 +314,6 @@ class OrderLine(models.Model):
         self.available_quantity = self.quantity
         self.status = LineStatus.AVAILABLE
         self.save()
-
 
 class Payment(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='payments')

@@ -19,7 +19,7 @@
         <td>{{ line.article.name }}</td>
         <td>{% for option in line.options.all %}{{ option }}{% if not forloop.last %}, {% endif %}{% empty %}standard{% endfor %}</td>
         <td>{{ line.quantity }}</td>
-        <td>{{ line.unit_price }} €</td>
+        <td>{{ line.get_unit_price }} €</td>
         <td>{{ line.get_subtotal }} €</td>
         {% if not order.is_draft %}
         <td>{{ line.available_quantity }}</td>
