@@ -176,38 +176,38 @@
         'O-2025-019': {
             customer: 'Marco Rinaldi', date: '13/06/2025', status: 'Bozza', paid: 0, delivery: 'Da definire',
             items: [
-                { name: 'Divano Nuvola', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 1890, slug: 'divano-nuvola', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=300&q=80' },
-                { name: 'Poltrona Olmo', options: 'Sabbia · Lino', quantity: 2, unitPrice: 690, slug: 'poltrona-olmo', image: 'https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&w=300&q=80' },
-                { name: 'Lampada Lume', options: 'Nero opaco', quantity: 1, unitPrice: 260, slug: 'lampada-lume', image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=300&q=80' },
+                { name: 'Divano', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 1890 },
+                { name: 'Sedia', options: 'Sabbia · Lino', quantity: 2, unitPrice: 690 },
+                { name: 'Lampada', options: 'Nero opaco', quantity: 1, unitPrice: 260 },
             ],
         },
         'O-2025-018': {
             customer: 'Elena Ferri', date: '12/06/2025', status: 'Bozza', paid: 0, delivery: 'Da definire',
             items: [
-                { name: 'Divano Nuvola', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 1890, slug: 'divano-nuvola', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=300&q=80' },
-                { name: 'Poltrona Olmo', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690, slug: 'poltrona-olmo', image: 'https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&w=300&q=80' },
+                { name: 'Divano', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 1890 },
+                { name: 'Sedia', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690 },
             ],
         },
         'O-2025-017': {
             customer: 'Studio Arco S.r.l.', date: '10/06/2025', status: 'Confermato', paid: 1500, delivery: 'Da programmare',
             items: [
-                { name: 'Poltrona Olmo', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690, slug: 'poltrona-olmo', image: 'https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&w=300&q=80' },
-                { name: 'Letto Aria', options: 'Grigio perla · Tessuto', quantity: 1, unitPrice: 1490, slug: 'letto-aria', image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=300&q=80' },
-                { name: 'Madia Levante', options: 'Noce chiaro', quantity: 1, unitPrice: 980, slug: 'madia-levante', image: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=300&q=80' },
-                { name: 'Tavolo Nord', options: 'Rovere naturale', quantity: 1, unitPrice: 1140, slug: 'tavolo-nord', image: 'https://images.unsplash.com/photo-1604578762246-41134e37f9cc?auto=format&fit=crop&w=300&q=80' },
+                { name: 'Sedia', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690 },
+                { name: 'Letto', options: 'Grigio perla · Tessuto', quantity: 1, unitPrice: 1490 },
+                { name: 'Madia', options: 'Noce chiaro', quantity: 1, unitPrice: 980 },
+                { name: 'Tavolo', options: 'Rovere naturale', quantity: 1, unitPrice: 1140 },
             ],
         },
         'O-2025-016': {
             customer: 'Paolo De Luca', date: '08/06/2025', status: 'Completato', paid: 690, delivery: 'Consegnato',
-            items: [{ name: 'Poltrona Olmo', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690, slug: 'poltrona-olmo', image: 'https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&w=300&q=80' }],
+            items: [{ name: 'Sedia', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690 }],
         },
         'O-2025-015': {
             customer: 'Casa Verde S.p.A.', date: '05/06/2025', status: 'Bozza', paid: 0, delivery: 'Da definire',
-            items: [{ name: 'Tavolo Nord', options: 'Rovere naturale', quantity: 1, unitPrice: 1140, slug: 'tavolo-nord', image: 'https://images.unsplash.com/photo-1604578762246-41134e37f9cc?auto=format&fit=crop&w=300&q=80' }],
+            items: [{ name: 'Tavolo', options: 'Rovere naturale', quantity: 1, unitPrice: 1140 }],
         },
         'O-2025-014': {
             customer: 'Elena Ferri', date: '03/06/2025', status: 'Completato', paid: 260, delivery: 'Consegnato',
-            items: [{ name: 'Lampada Lume', options: 'Nero opaco', quantity: 1, unitPrice: 260, slug: 'lampada-lume', image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=300&q=80' }],
+            items: [{ name: 'Lampada', options: 'Nero opaco', quantity: 1, unitPrice: 260 }],
         },
     };
     const statusClass = {
@@ -277,14 +277,10 @@
         order.items.forEach((item) => {
             const row = document.createElement('article');
             row.className = 'cart-item order-detail-item';
-            const imageLink = document.createElement('a');
-            imageLink.className = 'cart-item-image';
-            imageLink.href = `/mockups/articoli/${item.slug}/`;
-            imageLink.setAttribute('aria-label', `Apri ${item.name}`);
-            const image = document.createElement('img');
-            image.src = item.image;
-            image.alt = item.name;
-            imageLink.append(image);
+            const imageLink = document.createElement('div');
+            imageLink.className = 'cart-item-image photo-placeholder';
+            imageLink.setAttribute('role', 'img');
+            imageLink.setAttribute('aria-label', `Spazio per la foto: ${item.name}`);
             const info = document.createElement('div');
             info.className = 'cart-item-info';
             const name = document.createElement('span');

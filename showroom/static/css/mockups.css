@@ -52,6 +52,7 @@ body.app-shell { background: var(--canvas); color: var(--ink); font-family: Aria
 .product-card { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; box-shadow: 0 3px 14px rgba(37,39,33,.025); }
 .product-image-link { display: block; overflow: hidden; background: var(--sand); }
 .product-card-image { height: 226px; object-fit: cover; transition: transform .3s ease; }
+.photo-placeholder { display: flex; align-items: center; justify-content: center; background-color: #f3f3f3; background-image: url('../img/photo-placeholder.svg'); background-repeat: no-repeat; background-position: center; background-size: 72px auto; }
 .product-image-link:hover .product-card-image { transform: scale(1.025); }
 .product-card .card-body { padding: 17px 17px 16px; }
 .product-card-meta { display: flex; justify-content: space-between; gap: 10px; color: #85877f; text-transform: uppercase; letter-spacing: .07em; font-size: 9px; }
@@ -66,6 +67,7 @@ body.app-shell { background: var(--canvas); color: var(--ink); font-family: Aria
 .article-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(340px, .88fr); gap: clamp(42px, 7vw, 112px); align-items: center; padding: 12px 3.5% 30px; }
 .article-photo-frame { height: min(610px, 62vh); min-height: 420px; overflow: hidden; background: var(--sand); border-radius: 5px; }
 .article-photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+.article-photo-placeholder { width: 100%; height: 100%; background-size: 150px auto; }
 .article-copy { padding: 12px 0; max-width: 490px; }
 .article-copy h1 { font-size: 42px; }
 .eyebrow-divider { padding: 0 5px; color: #b0b1aa; }
@@ -114,6 +116,7 @@ body.app-shell { background: var(--canvas); color: var(--ink); font-family: Aria
 .cart-item:last-of-type { border-bottom: 0; }
 .cart-item-image { width: 88px; height: 83px; background: var(--sand); border-radius: 4px; overflow: hidden; }
 .cart-item-image img { width: 100%; height: 100%; object-fit: cover; }
+.cart-item-image.photo-placeholder { display: flex; background-size: 42px auto; }
 .cart-item-info { display: flex; flex-direction: column; gap: 5px; color: #82847c; font-size: 11px; }
 .cart-item-name { color: var(--ink); text-decoration: none; font: 500 16px Georgia, serif; }
 .cart-item-name:hover { color: var(--olive); }
