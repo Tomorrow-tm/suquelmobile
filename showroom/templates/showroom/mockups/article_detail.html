@@ -1,27 +1,45 @@
 {% extends 'showroom/mockups/base.html' %}
-{% block title %}{% if slug == 'poltrona-olmo' %}Poltrona Olmo{% elif slug == 'tavolo-nord' %}Tavolo Nord{% elif slug == 'letto-aria' %}Letto Aria{% elif slug == 'lampada-lume' %}Lampada Lume{% elif slug == 'madia-levante' %}Madia Levante{% else %}Divano Nuvola{% endif %}{% endblock %}
+{% block title %}{% if slug == 'poltrona-olmo' %}Sedia{% elif slug == 'tavolo-nord' %}Tavolo{% elif slug == 'letto-aria' %}Letto{% elif slug == 'lampada-lume' %}Lampada{% elif slug == 'madia-levante' %}Madia{% else %}Divano{% endif %}{% endblock %}
 {% block content %}
-<nav class="breadcrumb-line" aria-label="breadcrumb"><a href="{% url 'mockup_catalog' %}">Catalogo</a><span>/</span><span>{% if slug == 'poltrona-olmo' %}Poltrona Olmo{% elif slug == 'tavolo-nord' %}Tavolo Nord{% elif slug == 'letto-aria' %}Letto Aria{% elif slug == 'lampada-lume' %}Lampada Lume{% elif slug == 'madia-levante' %}Madia Levante{% else %}Divano Nuvola{% endif %}</span></nav>
+<nav class="breadcrumb-line" aria-label="breadcrumb"><a href="{% url 'mockup_catalog' %}">Catalogo</a><span>/</span><span>{% if slug == 'poltrona-olmo' %}Sedia{% elif slug == 'tavolo-nord' %}Tavolo{% elif slug == 'letto-aria' %}Letto{% elif slug == 'lampada-lume' %}Lampada{% elif slug == 'madia-levante' %}Madia{% else %}Divano{% endif %}</span></nav>
 <section class="article-layout">
-    <div class="article-photo-frame"><img src="{% if slug == 'poltrona-olmo' %}https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&amp;fit=crop&amp;w=1000&amp;q=85{% elif slug == 'tavolo-nord' %}https://images.unsplash.com/photo-1604578762246-41134e37f9cc?auto=format&amp;fit=crop&amp;w=1000&amp;q=85{% elif slug == 'letto-aria' %}https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&amp;fit=crop&amp;w=1000&amp;q=85{% elif slug == 'lampada-lume' %}https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&amp;fit=crop&amp;w=1000&amp;q=85{% elif slug == 'madia-levante' %}https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&amp;fit=crop&amp;w=1000&amp;q=85{% else %}https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&amp;fit=crop&amp;w=1000&amp;q=85{% endif %}" alt="{% if slug == 'poltrona-olmo' %}Poltrona di design in tessuto chiaro{% elif slug == 'tavolo-nord' %}Tavolo da pranzo in legno{% elif slug == 'letto-aria' %}Camera da letto con letto matrimoniale{% elif slug == 'lampada-lume' %}Lampada da terra in un ambiente domestico{% elif slug == 'madia-levante' %}Madia in legno in un soggiorno{% else %}Divano verde in un soggiorno luminoso{% endif %}"></div>
+    <div class="article-photo-frame"><div class="photo-placeholder article-photo-placeholder" role="img" aria-label="Spazio per la foto dell'articolo"></div></div>
     <div class="article-copy">
         <p class="eyebrow">{% if slug == 'tavolo-nord' %}Cucina{% elif slug == 'letto-aria' %}Camera{% else %}Soggiorno{% endif %} <span class="eyebrow-divider">/</span> {% if slug == 'poltrona-olmo' or slug == 'lampada-lume' %}Casa Forma{% elif slug == 'tavolo-nord' or slug == 'madia-levante' %}Forma Legno{% else %}Ligne Studio{% endif %}</p>
-        <h1>{% if slug == 'poltrona-olmo' %}Poltrona Olmo{% elif slug == 'tavolo-nord' %}Tavolo Nord{% elif slug == 'letto-aria' %}Letto Aria{% elif slug == 'lampada-lume' %}Lampada Lume{% elif slug == 'madia-levante' %}Madia Levante{% else %}Divano Nuvola{% endif %}</h1>
+        <h1>{% if slug == 'poltrona-olmo' %}Sedia{% elif slug == 'tavolo-nord' %}Tavolo{% elif slug == 'letto-aria' %}Letto{% elif slug == 'lampada-lume' %}Lampada{% elif slug == 'madia-levante' %}Madia{% else %}Divano{% endif %}</h1>
         <p class="article-intro">{% if slug == 'poltrona-olmo' %}Una seduta compatta con struttura in legno e rivestimento naturale.{% elif slug == 'tavolo-nord' %}Tavolo da pranzo in rovere, progettato per l’uso quotidiano.{% elif slug == 'letto-aria' %}Letto matrimoniale con testiera imbottita e profilo sottile.{% elif slug == 'lampada-lume' %}Lampada da terra orientabile, con finitura opaca e luce calda.{% elif slug == 'madia-levante' %}Contenitore a tre ante, con vani interni regolabili.{% else %}Linee essenziali, seduta ampia e rivestimento in tessuto sfoderabile.{% endif %}</p>
-        <p class="article-price">€ {% if slug == 'poltrona-olmo' %}690,00{% elif slug == 'tavolo-nord' %}1.140,00{% elif slug == 'letto-aria' %}1.490,00{% elif slug == 'lampada-lume' %}260,00{% elif slug == 'madia-levante' %}980,00{% else %}1.890,00{% endif %}</p>
+        <p class="article-price">€ <span id="article-price" data-base-price="{% if slug == 'poltrona-olmo' %}690{% elif slug == 'tavolo-nord' %}1140{% elif slug == 'letto-aria' %}1490{% elif slug == 'lampada-lume' %}260{% elif slug == 'madia-levante' %}980{% else %}1890{% endif %}">{% if slug == 'poltrona-olmo' %}690,00{% elif slug == 'tavolo-nord' %}1.140,00{% elif slug == 'letto-aria' %}1.490,00{% elif slug == 'lampada-lume' %}260,00{% elif slug == 'madia-levante' %}980,00{% else %}1.890,00{% endif %}</span></p>
         <p class="availability"><span class="availability-dot"></span>{% if slug == 'letto-aria' %}Disponibile su ordinazione{% elif slug == 'tavolo-nord' %}2 pezzi disponibili{% elif slug == 'lampada-lume' %}5 pezzi disponibili{% elif slug == 'madia-levante' %}1 pezzo disponibile{% elif slug == 'poltrona-olmo' %}3 pezzi disponibili{% else %}Disponibile in showroom{% endif %}</p>
         <hr class="soft-rule">
         <dl class="spec-list">
             <div><dt>Dimensioni</dt><dd>{% if slug == 'poltrona-olmo' %}76 × 82 × 78 cm{% elif slug == 'tavolo-nord' %}180 × 90 × 75 cm{% elif slug == 'letto-aria' %}170 × 212 × 102 cm{% elif slug == 'lampada-lume' %}42 × 42 × 148 cm{% elif slug == 'madia-levante' %}160 × 45 × 78 cm{% else %}240 × 96 × 82 cm{% endif %}</dd></div>
             <div><dt>Materiale</dt><dd>{% if slug == 'poltrona-olmo' %}Rovere e lino{% elif slug == 'tavolo-nord' %}Rovere massello{% elif slug == 'letto-aria' %}Legno e tessuto{% elif slug == 'lampada-lume' %}Metallo verniciato{% elif slug == 'madia-levante' %}Rovere impiallacciato{% else %}Tessuto e legno massello{% endif %}</dd></div>
-            <div><dt>Finitura</dt><dd>{% if slug == 'poltrona-olmo' %}Sabbia{% elif slug == 'tavolo-nord' %}Rovere naturale{% elif slug == 'letto-aria' %}Grigio perla{% elif slug == 'lampada-lume' %}Nero opaco{% elif slug == 'madia-levante' %}Noce chiaro{% else %}Verde salvia{% endif %}</dd></div>
+            <div><dt>Colore</dt><dd id="article-current-color">{% if slug == 'poltrona-olmo' %}Sabbia{% elif slug == 'tavolo-nord' %}Rovere naturale{% elif slug == 'letto-aria' %}Grigio perla{% elif slug == 'lampada-lume' %}Nero opaco{% elif slug == 'madia-levante' %}Noce chiaro{% else %}Verde salvia{% endif %}</dd></div>
         </dl>
         <div class="article-options">
-            <label class="form-label" for="article-variant">Finitura</label>
-            <select class="form-select" id="article-variant"><option>{% if slug == 'poltrona-olmo' %}Sabbia{% elif slug == 'tavolo-nord' %}Rovere naturale{% elif slug == 'letto-aria' %}Grigio perla{% elif slug == 'lampada-lume' %}Nero opaco{% elif slug == 'madia-levante' %}Noce chiaro{% else %}Verde salvia{% endif %}</option><option>Rovere naturale</option><option>Grigio perla</option></select>
+            <fieldset class="color-option-group">
+                <legend class="form-label">Colore</legend>
+                <div class="color-choice-list">
+                    <input class="btn-check article-color-choice" type="radio" name="article-color" id="color-current" value="{% if slug == 'poltrona-olmo' %}Sabbia{% elif slug == 'tavolo-nord' %}Rovere naturale{% elif slug == 'letto-aria' %}Grigio perla{% elif slug == 'lampada-lume' %}Nero opaco{% elif slug == 'madia-levante' %}Noce chiaro{% else %}Verde salvia{% endif %}" data-surcharge="0" data-swatch="{% if slug == 'poltrona-olmo' %}#c8b99e{% elif slug == 'tavolo-nord' %}#ad8258{% elif slug == 'letto-aria' %}#c9cbd0{% elif slug == 'lampada-lume' %}#343434{% elif slug == 'madia-levante' %}#9c7658{% else %}#87927b{% endif %}" checked>
+                    <label class="color-choice" for="color-current"><span class="color-swatch" aria-hidden="true"></span><span class="color-choice-copy"><strong>{% if slug == 'poltrona-olmo' %}Sabbia{% elif slug == 'tavolo-nord' %}Rovere naturale{% elif slug == 'letto-aria' %}Grigio perla{% elif slug == 'lampada-lume' %}Nero opaco{% elif slug == 'madia-levante' %}Noce chiaro{% else %}Verde salvia{% endif %}</strong><small>Incluso</small></span></label>
+                    <input class="btn-check article-color-choice" type="radio" name="article-color" id="color-blue" value="Blu notte" data-surcharge="45" data-swatch="#39485a">
+                    <label class="color-choice" for="color-blue"><span class="color-swatch" aria-hidden="true"></span><span class="color-choice-copy"><strong>Blu notte</strong><small>+ € 45,00</small></span></label>
+                    <input class="btn-check article-color-choice" type="radio" name="article-color" id="color-clay" value="Terracotta" data-surcharge="90" data-swatch="#b25e47">
+                    <label class="color-choice" for="color-clay"><span class="color-swatch" aria-hidden="true"></span><span class="color-choice-copy"><strong>Terracotta</strong><small>+ € 90,00</small></span></label>
+                </div>
+            </fieldset>
+            <div class="finish-option-group">
+                <label class="form-label" for="article-finish">Finitura</label>
+                <select class="form-select" id="article-finish">
+                    <option value="standard" data-surcharge="0">Standard · Inclusa</option>
+                    <option value="premium" data-surcharge="65">Premium · + € 65,00</option>
+                    <option value="speciale" data-surcharge="120">Speciale · + € 120,00</option>
+                </select>
+            </div>
+            <p class="article-surcharge-summary">Sovrapprezzo selezioni <strong id="article-surcharge-total">€ 0,00</strong></p>
         </div>
         <div class="article-actions"><label class="visually-hidden" for="article-quantity">Quantità</label><input id="article-quantity" class="form-control quantity-input" type="number" min="1" value="1"><a class="btn btn-dark flex-grow-1" href="{% url 'mockup_cart' %}">Aggiungi al carrello</a></div>
-        <p class="article-note">Prezzo indicativo per la configurazione selezionata.</p>
+        <p class="article-note">Prezzo dimostrativo aggiornato in base alla configurazione scelta.</p>
     </div>
 </section>
 {% endblock %}

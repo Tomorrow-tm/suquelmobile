@@ -1,0 +1,34 @@
+{% extends 'showroom/mockups/base.html' %}
+{% block title %}Dettaglio ordine{% endblock %}
+{% block content %}
+<div class="page-heading compact-heading order-detail-heading">
+    <div><p class="eyebrow">ORDINE <span id="order-detail-code-top">{{ order_code }}</span></p><h1>Dettaglio ordine</h1></div>
+    <a class="text-link" href="{% url 'mockup_orders' %}">← Torna agli ordini</a>
+</div>
+<div class="order-detail-meta">
+    <div><span>Cliente</span><strong id="order-detail-customer">—</strong></div>
+    <div><span>Data</span><strong id="order-detail-date">—</strong></div>
+    <div><span>Stato</span><strong id="order-detail-status-meta">—</strong></div>
+</div>
+<div class="cart-layout" id="mockup-order-detail" data-order-code="{{ order_code }}">
+    <section class="cart-panel" aria-label="Articoli dell'ordine">
+        <div class="cart-table-heading order-detail-table-heading"><span>Articolo</span><span>Quantità</span><span>Totale</span></div>
+        <div id="order-detail-items"></div>
+    </section>
+    <aside class="order-summary">
+        <p class="eyebrow">RIEPILOGO ORDINE</p>
+        <h2 id="order-summary-code">{{ order_code }}</h2>
+        <div class="summary-row order-state-row"><span>Stato</span><span class="badge rounded-pill text-bg-secondary order-status" id="order-detail-status">Bozza</span></div>
+        <div class="summary-row"><span>Articoli</span><span id="order-detail-quantity">—</span></div>
+        <div class="summary-row"><span>Pagato</span><span id="order-detail-paid">—</span></div>
+        <div class="summary-row"><span>Residuo</span><span id="order-detail-residual">—</span></div>
+        <div class="summary-row"><span>Consegna</span><span id="order-detail-delivery">—</span></div>
+        <hr>
+        <div class="summary-total"><span>Totale ordine</span><strong id="order-detail-total">—</strong></div>
+        <p class="summary-note" id="order-detail-note">Dati dimostrativi dell'ordine.</p>
+        <button class="btn btn-dark w-100" type="button" id="order-confirm-button" data-confirm-order>Conferma ordine</button>
+        <a class="btn btn-dark w-100 d-none" id="order-payment-link" href="{% url 'mockup_checkout' %}?order={{ order_code }}&amp;confirmed=1">Registra pagamento</a>
+    </aside>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="order-demo-toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true"><div class="d-flex"><div class="toast-body">Ordine confermato. Dati dimostrativi del mockup.</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-order-toast-dismiss aria-label="Chiudi"></button></div></div></div>
+{% endblock %}
