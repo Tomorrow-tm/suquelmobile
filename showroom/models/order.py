@@ -288,10 +288,15 @@ class OrderLine(models.Model):
         return self.unit_price
 
     def assign_availability(self):
+        article = Article.objects.select_for_update().get(pk=self.article_id)
+        if not article.is_active:
+            if self.is_customized():
+                raise ValidationError("L'articolo {article.name} è stato ritirato e non può più essere personalizzato.")
+            if self.quantity > article.stock:
+                raise ValidationError("Giacenza insufficiente per l'articolo ritirato {article.name}. Pezzi disponibili: {article.stock}.")
         if self.is_customized():
             self.available_quantity = 0
         else:
-            article = Article.objects.select_for_update().get(pk=self.article_id)
             self.available_quantity = min(article.stock, self.quantity)
             if self.available_quantity > 0:
                 article.decrease_stock(self.available_quantity)

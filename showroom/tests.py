@@ -192,6 +192,54 @@ class OrderTestCase(DatiDiProva):
         self.assertEqual(custom.available_quantity, 0)
         self.assertEqual(self.article.stock, 0)
 
+    def test_withdrawn_available(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 2, [])
+        self.article.withdraw()
+        order.confirm()
+        line.refresh_from_db()
+        self.article.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+        self.assertEqual(line.status, LineStatus.AVAILABLE)
+        self.assertEqual(line.available_quantity, 2)
+        self.assertEqual(self.article.stock, 0)
+
+    def test_withdrawn_insufficient(self):
+        order = self.new_order()
+        order.add_line(self.article, 3, [])
+        self.article.withdraw()
+        with self.assertRaises(ValidationError):
+            order.confirm()
+        order.refresh_from_db()
+        self.article.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.DRAFT)
+        self.assertEqual(self.article.stock, 2)
+
+    def test_withdrawn_customized(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [self.red])
+        self.article.withdraw()
+        with self.assertRaises(ValidationError):
+            order.confirm()
+        order.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.DRAFT)
+
+    def test_withdrawn_multiple_lines(self):
+        order = self.new_order()
+        line1 = order.add_line(self.article, 1, [])
+        line2 = order.add_line(self.article, 2, [])
+        self.article.withdraw()
+        with self.assertRaises(ValidationError):
+            order.confirm()
+        order.refresh_from_db()
+        self.article.refresh_from_db()
+        line1.refresh_from_db()
+        line2.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.DRAFT)
+        self.assertEqual(self.article.stock, 2)
+        self.assertEqual(line1.available_quantity, 0)
+        self.assertEqual(line2.available_quantity, 0)
+
     def test_lines_locked(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])
