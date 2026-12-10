@@ -29,14 +29,15 @@
         <div id="cart-empty" class="cart-empty d-none"><p>Il carrello è vuoto.</p><a class="btn btn-outline-dark" href="{% url 'mockup_catalog' %}">Torna al catalogo</a></div>
     </section>
     <aside class="order-summary">
-        <p class="eyebrow">RIEPILOGO</p><h2>Ordine in bozza</h2>
+        <p class="eyebrow">RIEPILOGO</p><h2>Ordine <span id="cart-order-code">O-2025-019</span></h2>
+        <div class="summary-row order-state-row"><span>Stato</span><span class="badge rounded-pill text-bg-secondary" id="cart-order-status">Bozza</span></div>
         <div class="summary-row"><span>Articoli</span><span id="cart-quantity-total">4 pezzi</span></div>
         <div class="summary-row"><span>Subtotale</span><span>€ <span id="cart-subtotal">3.530,00</span></span></div>
         <div class="summary-row"><span>Consegna</span><span>Da definire</span></div>
         <hr>
         <div class="summary-total"><span>Totale</span><strong>€ <span id="cart-total">3.530,00</span></strong></div>
         <p class="summary-note">Il pagamento e l’eventuale consegna si definiscono nel passaggio successivo.</p>
-        <a class="btn btn-dark w-100" href="{% url 'mockup_checkout' %}">Procedi all’ordine</a>
+        <a class="btn btn-dark w-100" href="{% url 'mockup_checkout' %}?order=O-2025-019&amp;confirmed=1" data-confirm-demo-order data-order-code="O-2025-019">Conferma ordine</a>
         <a class="summary-back" href="{% url 'mockup_catalog' %}">Aggiungi altri articoli</a>
     </aside>
 </div>

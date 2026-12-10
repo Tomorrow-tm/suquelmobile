@@ -15,11 +15,11 @@
         <nav class="navbar navbar-expand app-nav" aria-label="Navigazione principale">
             <div class="container-fluid nav-content">
                 <div class="navbar-nav flex-row nav-links">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'mockup_home' or request.resolver_match.url_name == 'mockup_catalog' %}active{% endif %}" href="{% url 'mockup_catalog' %}">Catalogo</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'mockup_home' or request.resolver_match.url_name == 'mockup_catalog' or request.resolver_match.url_name == 'mockup_article_detail' %}active{% endif %}" href="{% url 'mockup_catalog' %}">Catalogo</a>
                     <a class="nav-link {% if request.resolver_match.url_name == 'mockup_cart' or request.resolver_match.url_name == 'mockup_checkout' %}active{% endif %}" href="{% url 'mockup_cart' %}">Carrello</a>
                     <a class="nav-link {% if request.resolver_match.url_name == 'mockup_employees' %}active{% endif %}" href="{% url 'mockup_employees' %}">Dipendenti</a>
                     <a class="nav-link {% if request.resolver_match.url_name == 'mockup_customers' %}active{% endif %}" href="{% url 'mockup_customers' %}">Clienti</a>
-                    <a class="nav-link {% if request.resolver_match.url_name == 'mockup_orders' %}active{% endif %}" href="{% url 'mockup_orders' %}">Ordini</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'mockup_orders' or request.resolver_match.url_name == 'mockup_order_detail' %}active{% endif %}" href="{% url 'mockup_orders' %}">Ordini</a>
                 </div>
                 <div class="nav-account">
                     <span class="employee-chip"><span class="employee-dot"></span>{{ request.user.email }}</span>

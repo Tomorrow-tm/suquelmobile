@@ -35,6 +35,9 @@ urlpatterns = [
     path('mockups/ordini/', login_required(TemplateView.as_view(
         template_name='showroom/mockups/orders.html',
     )), name='mockup_orders'),
+    path('mockups/ordini/<slug:order_code>/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/order_detail.html',
+    )), name='mockup_order_detail'),
     path('login/', EmployeeLoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
     path('employees/new/', AddEmployeeView.as_view(), name='add_employee'),
