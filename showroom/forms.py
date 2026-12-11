@@ -177,10 +177,22 @@ class LineSelectionForm(forms.Form):
     def __init__(self, *args, lines, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['lines'].queryset = lines
-        self.fields['lines'].label_from_instance = lambda line: (
-            f'{line.article.name} ({line.article.manufacturer.name}) - quantità da ordinare: '
-            f'{line.get_to_order_quantity() if line.status == "TO_ORDER" else line.quantity}'
+        self.fields['lines'].label_from_instance = self.get_line_label
+
+    def get_line_label(self, line):
+        label = (
+            f'{line.article.name} ({line.article.manufacturer.name}) - '
+            f'quantità da ordinare: {line.get_to_order_quantity()}'
         )
+        if line.status == "TO_ORDER":
+            options = ', '.join(str(option) for option in line.options.all())
+            label += f' - Opzioni: {options or "Nessuna"}'
+
+        if line.status == "ORDERED" and line.expected_arrival_date:
+            date = line.expected_arrival_date.strftime('%d/%m/%Y')
+            label += f' - Data prevista di arrivo: {date}'
+
+        return label
 
 
 class SupplyForm(LineSelectionForm):

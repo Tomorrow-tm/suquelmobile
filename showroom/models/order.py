@@ -127,6 +127,7 @@ class Order(models.Model):
             raise ValidationError('Un ordine senza righe non può essere confermato.')
         with transaction.atomic():
             for line in lines:
+                validate_options(line.article, list(line.options.all()))
                 line.unit_price = line.get_unit_price()
                 line.assign_availability()
             self.status = OrderStatus.CONFIRMED
@@ -223,28 +224,30 @@ class Order(models.Model):
             city=city,
             expected_date=expected_date,
         )
-
+    
+    def get_completion_errors(self):
+        errors = []
+        if self.lines.exclude(status=LineStatus.AVAILABLE).exists():
+            errors.append('Non tutti gli articoli sono disponibili.')
+        if self.get_residual() != 0:
+            errors.append('Il pagamento non è stato saldato.')
+        shipment = Shipment.objects.filter(order=self).first()
+        if shipment is not None and not shipment.is_delivered():
+            errors.append('La spedizione non è stata consegnata.')
+        return errors
 
     def can_be_completed(self):
         if self.status != OrderStatus.CONFIRMED:
             return False
-        if self.lines.exclude(status=LineStatus.AVAILABLE).exists():
-            return False
-        if self.get_residual() != 0:
-            return False
-        shipment = Shipment.objects.filter(order=self).first()
-        return shipment is None or shipment.is_delivered()
+        return not self.get_completion_errors()
 
     def complete(self):
         self._require_confirmed()
-        if not self.can_be_completed():
-            raise ValidationError(
-                'L\'ordine non può essere completato: per procedere tutte le righe devono essere disponibili, '
-                'l\'eventuale spedizione deve essere stata effettuata e il pagamento deve essere stato saldato.'
-            )
+        errors = self.get_completion_errors()
+        if errors:
+            raise ValidationError('L\'ordine non può essere completato: ' + ' '.join(errors))
         self.status = OrderStatus.COMPLETED
         self.save()
-
 
 class OrderLine(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='lines')
@@ -291,9 +294,9 @@ class OrderLine(models.Model):
         article = Article.objects.select_for_update().get(pk=self.article_id)
         if not article.is_active:
             if self.is_customized():
-                raise ValidationError("L'articolo {article.name} è stato ritirato e non può più essere personalizzato.")
+                raise ValidationError(f"L'articolo {article.name} è stato ritirato e non può più essere personalizzato.")
             if self.quantity > article.stock:
-                raise ValidationError("Giacenza insufficiente per l'articolo ritirato {article.name}. Pezzi disponibili: {article.stock}.")
+                raise ValidationError(f"Giacenza insufficiente per l'articolo ritirato {article.name}. Pezzi disponibili: {article.stock}.")
         if self.is_customized():
             self.available_quantity = 0
         else:

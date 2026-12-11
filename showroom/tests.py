@@ -240,6 +240,51 @@ class OrderTestCase(DatiDiProva):
         self.assertEqual(line1.available_quantity, 0)
         self.assertEqual(line2.available_quantity, 0)
 
+    def test_unavailable_option(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [self.red])
+
+        compatibility = self.article.get_compatibility(self.red)
+        compatibility.is_available = False
+        compatibility.save()
+
+        with self.assertRaises(ValidationError):
+            order.confirm()
+
+        order.refresh_from_db()
+        line.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.DRAFT)
+        self.assertEqual(line.available_quantity, 0)
+
+    def test_replace_unavailable_option(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [self.red])
+
+        compatibility = self.article.get_compatibility(self.red)
+        compatibility.is_available = False
+        compatibility.save()
+
+        order.change_line_options(line, [self.blue])
+        order.confirm()
+
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+
+    def test_confirmed_option(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [self.red])
+        order.confirm()
+
+        compatibility = self.article.get_compatibility(self.red)
+        compatibility.is_available = False
+        compatibility.save()
+
+        order.refresh_from_db()
+        line.refresh_from_db()
+
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+        self.assertIn(self.red, line.options.all())
+        self.assertEqual(line.unit_price, Decimal('550.00'))
+
     def test_lines_locked(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])
@@ -325,6 +370,33 @@ class OrderTestCase(DatiDiProva):
 
         order.complete()
         self.assertEqual(order.status, OrderStatus.COMPLETED)
+
+    def test_complete_unpaid(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.confirm()
+
+        self.assertEqual(
+            order.get_completion_errors(),
+            ['Il pagamento non è stato saldato.']
+        )
+        with self.assertRaises(ValidationError):
+            order.complete()
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+
+    def test_complete_errors(self):
+        order = self.new_order()
+        order.add_line(self.article, 3, [])
+        order.confirm()
+        self.assertEqual(
+            order.get_completion_errors(),['Non tutti gli articoli sono disponibili.','Il pagamento non è stato saldato.'])
+        with self.assertRaises(ValidationError) as error:
+            order.complete()
+        self.assertIn('Non tutti gli articoli sono disponibili.',str(error.exception)
+        )
+        self.assertIn('Il pagamento non è stato saldato.',str(error.exception))
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+
 
 
 class ServicesTestCase(DatiDiProva):
