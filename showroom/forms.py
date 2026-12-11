@@ -109,33 +109,32 @@ class RegisterCustomerForm(CustomerDataForm):
 
 # --- Ordini ---
 
-class OrderLineForm(forms.Form):
-    """Quantità + una scelta per ogni caratteristica personalizzabile dell'articolo.
 
-    Una lista a tendina per caratteristica garantisce da sola che si scelga
-    al massimo un'opzione per caratteristica (RNF4).
-    """
+class OrderLineForm(forms.Form):
+    """Quantità + una scelta per ogni caratteristica personalizzabile."""
     quantity = forms.IntegerField(label='Quantità', min_value=1, initial=1)
 
     def __init__(self, *args, article, selected=(), **kwargs):
         super().__init__(*args, **kwargs)
         groups = {}
-        compatibilities = article.get_available_options().order_by(
-            'option__characteristic', 'option__value'
-        )
+        compatibilities = article.compatibilities.select_related('option').order_by('option__characteristic', 'option__value')
         for comp in compatibilities:
             groups.setdefault(comp.option.characteristic, []).append(comp)
         for index, (characteristic, comps) in enumerate(groups.items()):
             choices = [('', 'Nessuna (standard)')]
             initial = ''
             for comp in comps:
-                choices.append((str(comp.option_id), f'{comp.option.value} (+{comp.surcharge} €)'))
+                if not comp.is_available and comp.option_id not in selected:
+                    continue
+                label = f'{comp.option.value} (+{comp.surcharge} €)'
+                if not comp.is_available:
+                    label += ' (non disponibile)'
+                choices.append((str(comp.option_id), label))
                 if comp.option_id in selected:
                     initial = str(comp.option_id)
-            self.fields[f'option_{index}'] = forms.ChoiceField(
-                label=characteristic, choices=choices, required=False, initial=initial
-            )
-
+            if len(choices) == 1:
+                continue
+            self.fields[f'option_{index}'] = forms.ChoiceField(label=characteristic,choices=choices,required=False,initial=initial)
 
 def get_selected_option_ids(cleaned_data):
     """Dai dati del form OrderLineForm ricava gli id delle opzioni scelte."""

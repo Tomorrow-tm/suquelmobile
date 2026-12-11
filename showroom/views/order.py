@@ -194,8 +194,7 @@ class RegisterPaymentView(LoginRequiredMixin, ServiceFormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         order = order_service.get_order(self.kwargs['order_id'])
-        context['title'] = (f'Registra pagamento - ordine {order.id} '
-                            f'(totale {order.get_total()} €, residuo {order.get_residual()} €)')
+        context['title'] = (f'Registra pagamento - ordine {order.id} 'f'(totale {order.get_total()} €, 'f'pagato {order.get_paid_amount()} €, 'f'residuo {order.get_residual()} €)')
         context['cancel_url'] = self.get_success_url()
         return context
 

@@ -355,10 +355,12 @@ class Shipment(models.Model):
 
     def is_delivered(self):
         return self.status == ShipmentStatus.DELIVERED
-
+    
     def start_transit(self):
         if self.status != ShipmentStatus.PLANNED:
             raise ValidationError('La spedizione non è in stato "Pianificata".')
+        if self.order.lines.exclude(status=LineStatus.AVAILABLE).exists():
+            raise ValidationError('Non tutti gli articoli sono disponibili.')
         self.status = ShipmentStatus.IN_TRANSIT
         self.save()
 

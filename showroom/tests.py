@@ -1,3 +1,4 @@
+from django.urls import reverse
 from datetime import date, timedelta
 from decimal import Decimal
 from django.core.exceptions import ValidationError
@@ -285,6 +286,48 @@ class OrderTestCase(DatiDiProva):
         self.assertIn(self.red, line.options.all())
         self.assertEqual(line.unit_price, Decimal('550.00'))
 
+    def test_edit_unavailable_option(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [self.red])
+
+        compatibility = self.article.get_compatibility(self.red)
+        compatibility.is_available = False
+        compatibility.save()
+
+        employee = Employee.objects.create_user(
+            email='test@test.it', password='Segreta12345',
+            first_name='Mario', last_name='Rossi'
+        )
+        self.client.force_login(employee)
+
+        url = reverse('edit_order_line', args=[order.id, line.id])
+
+        response = self.client.get(url)
+        self.assertContains(response, 'Rosso (+50.00 €) (non disponibile)')
+        self.assertEqual(
+            response.context['form'].fields['option_0'].initial,
+            str(self.red.id)
+        )
+
+        self.client.post(url, {
+            'quantity': 2,
+            'option_0': str(self.red.id)
+        })
+
+        line.refresh_from_db()
+        self.assertEqual(line.quantity, 1)
+        self.assertIn(self.red, line.options.all())
+
+        self.client.post(url, {
+            'quantity': 2,
+            'option_0': str(self.blue.id)
+        })
+
+        line.refresh_from_db()
+        self.assertEqual(line.quantity, 2)
+        self.assertIn(self.blue, line.options.all())
+        self.assertNotIn(self.red, line.options.all())
+
     def test_lines_locked(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])
@@ -307,6 +350,19 @@ class OrderTestCase(DatiDiProva):
         self.assertEqual(order.get_residual(), Decimal('300.00'))
         with self.assertRaises(ValidationError):
             order.add_payment(Decimal('300.01'), PaymentMethod.CASH)
+        
+    def test_payment_info(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.confirm()
+        order.add_payment(Decimal('200.00'), PaymentMethod.CASH)
+        employee = Employee.objects.create_user(email='test@test.it', password='Segreta12345',first_name='Mario', last_name='Rossi')
+        self.client.force_login(employee)
+        url = reverse('register_payment', args=[order.id])
+        response = self.client.get(url)
+        self.assertContains(response, 'totale 500.00')
+        self.assertContains(response, 'pagato 200.00')
+        self.assertContains(response, 'residuo 300.00')
 
     def test_supply_manufacturers(self):
         other_manufacturer = Manufacturer.objects.create(
@@ -351,6 +407,25 @@ class OrderTestCase(DatiDiProva):
         shipment.deliver(date.today())
         self.assertEqual(shipment.status, ShipmentStatus.DELIVERED)
         self.assertTrue(order.can_be_completed())
+
+
+    def test_shipment_before_arrival(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 3, [])
+        order.confirm()
+        line.refresh_from_db()
+        arrival = date.today() + timedelta(days=5)
+        order.request_supply([line], arrival)
+        shipment = order.plan_shipment('Via Roma', '1', '61032', 'Fano', arrival)
+        with self.assertRaises(ValidationError):
+            shipment.start_transit()
+        shipment.refresh_from_db()
+        self.assertEqual(shipment.status, ShipmentStatus.PLANNED)
+        line.refresh_from_db()
+        order.register_arrival([line])
+        shipment.start_transit()
+        shipment.refresh_from_db()
+        self.assertEqual(shipment.status, ShipmentStatus.IN_TRANSIT)
 
     def test_order_flow(self):
         order = self.new_order()
