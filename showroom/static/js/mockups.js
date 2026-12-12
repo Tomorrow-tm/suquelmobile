@@ -1,11 +1,10 @@
 (() => {
-    const formatEuro = (amount) => amount.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pricePlaceholder = 'XX,XX';
 
     const cards = [...document.querySelectorAll('.product-card-wrap')];
     const search = document.querySelector('#catalog-search');
     const kind = document.querySelector('#catalog-kind');
     const filters = [...document.querySelectorAll('.catalog-filter')];
-    const count = document.querySelector('#catalog-count');
     const empty = document.querySelector('#catalog-empty');
 
     function filterCatalog() {
@@ -21,7 +20,6 @@
             card.classList.toggle('d-none', !show);
             if (show) visible += 1;
         });
-        if (count) count.textContent = visible;
         empty?.classList.toggle('d-none', visible !== 0);
     }
     filters.forEach((item) => item.addEventListener('change', filterCatalog));
@@ -36,23 +34,19 @@
 
     const cartItems = [...document.querySelectorAll('.cart-item')];
     function updateCart() {
-        let subtotal = 0;
         let pieces = 0;
         document.querySelectorAll('.cart-item').forEach((item) => {
             const quantityInput = item.querySelector('.cart-quantity');
             const quantity = Math.max(1, Number.parseInt(quantityInput.value || '1', 10));
             quantityInput.value = quantity;
-            const line = Number(item.dataset.unitPrice) * quantity;
-            subtotal += line;
             pieces += quantity;
-            item.querySelector('.line-total').textContent = formatEuro(line);
+            item.querySelector('.line-total').textContent = pricePlaceholder;
         });
-        const subtotalText = formatEuro(subtotal);
         const subtotalNode = document.querySelector('#cart-subtotal');
         const totalNode = document.querySelector('#cart-total');
         const piecesNode = document.querySelector('#cart-quantity-total');
-        if (subtotalNode) subtotalNode.textContent = subtotalText;
-        if (totalNode) totalNode.textContent = subtotalText;
+        if (subtotalNode) subtotalNode.textContent = pricePlaceholder;
+        if (totalNode) totalNode.textContent = pricePlaceholder;
         if (piecesNode) piecesNode.textContent = `${pieces} ${pieces === 1 ? 'pezzo' : 'pezzi'}`;
         document.querySelector('#cart-empty')?.classList.toggle('d-none', document.querySelectorAll('.cart-item').length !== 0);
         document.querySelector('.cart-table-heading')?.classList.toggle('d-none', document.querySelectorAll('.cart-item').length === 0);
@@ -173,41 +167,41 @@
     });
 
     const demoOrders = {
-        'O-2025-019': {
-            customer: 'Marco Rinaldi', date: '13/06/2025', status: 'Bozza', paid: 0, delivery: 'Da definire',
+        'O-0001': {
+            customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Bozza', paid: 0, delivery: 'Da definire',
             items: [
-                { name: 'Divano', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 1890 },
-                { name: 'Sedia', options: 'Sabbia · Lino', quantity: 2, unitPrice: 690 },
-                { name: 'Lampada', options: 'Nero opaco', quantity: 1, unitPrice: 260 },
+                { name: 'Nome Prodotto', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Sabbia · Lino', quantity: 2, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Nero opaco', quantity: 1, unitPrice: 0 },
             ],
         },
-        'O-2025-018': {
-            customer: 'Elena Ferri', date: '12/06/2025', status: 'Bozza', paid: 0, delivery: 'Da definire',
+        'O-0002': {
+            customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Bozza', paid: 0, delivery: 'Da definire',
             items: [
-                { name: 'Divano', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 1890 },
-                { name: 'Sedia', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690 },
+                { name: 'Nome Prodotto', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Sabbia · Lino', quantity: 1, unitPrice: 0 },
             ],
         },
-        'O-2025-017': {
-            customer: 'Studio Arco S.r.l.', date: '10/06/2025', status: 'Confermato', paid: 1500, delivery: 'Da programmare',
+        'O-0003': {
+            customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Confermato', paid: 0, delivery: 'Da programmare',
             items: [
-                { name: 'Sedia', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690 },
-                { name: 'Letto', options: 'Grigio perla · Tessuto', quantity: 1, unitPrice: 1490 },
-                { name: 'Madia', options: 'Noce chiaro', quantity: 1, unitPrice: 980 },
-                { name: 'Tavolo', options: 'Rovere naturale', quantity: 1, unitPrice: 1140 },
+                { name: 'Nome Prodotto', options: 'Sabbia · Lino', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Grigio perla · Tessuto', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Noce chiaro', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Rovere naturale', quantity: 1, unitPrice: 0 },
             ],
         },
-        'O-2025-016': {
-            customer: 'Paolo De Luca', date: '08/06/2025', status: 'Completato', paid: 690, delivery: 'Consegnato',
-            items: [{ name: 'Sedia', options: 'Sabbia · Lino', quantity: 1, unitPrice: 690 }],
+        'O-0004': {
+            customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Completato', paid: 0, delivery: 'Consegnato',
+            items: [{ name: 'Nome Prodotto', options: 'Sabbia · Lino', quantity: 1, unitPrice: 0 }],
         },
-        'O-2025-015': {
-            customer: 'Casa Verde S.p.A.', date: '05/06/2025', status: 'Bozza', paid: 0, delivery: 'Da definire',
-            items: [{ name: 'Tavolo', options: 'Rovere naturale', quantity: 1, unitPrice: 1140 }],
+        'O-0005': {
+            customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Bozza', paid: 0, delivery: 'Da definire',
+            items: [{ name: 'Nome Prodotto', options: 'Rovere naturale', quantity: 1, unitPrice: 0 }],
         },
-        'O-2025-014': {
-            customer: 'Elena Ferri', date: '03/06/2025', status: 'Completato', paid: 260, delivery: 'Consegnato',
-            items: [{ name: 'Lampada', options: 'Nero opaco', quantity: 1, unitPrice: 260 }],
+        'O-0006': {
+            customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Completato', paid: 0, delivery: 'Consegnato',
+            items: [{ name: 'Nome Prodotto', options: 'Nero opaco', quantity: 1, unitPrice: 0 }],
         },
     };
     const statusClass = {
@@ -219,13 +213,6 @@
     const statusStorageKey = (code) => `suquelmobile-demo-order-${code}`;
     const readOrderStatus = (code, fallback) => sessionStorage.getItem(statusStorageKey(code)) || fallback;
     const saveOrderStatus = (code, status) => sessionStorage.setItem(statusStorageKey(code), status);
-    const cartStatus = document.querySelector('#cart-order-status');
-    if (cartStatus) {
-        const status = readOrderStatus('O-2025-019', 'Bozza');
-        cartStatus.className = `badge rounded-pill ${statusClass[status] || statusClass.Bozza}`;
-        cartStatus.textContent = status;
-    }
-
     function paintOrderRow(row, status) {
         row.dataset.status = status;
         const badge = row.querySelector('.order-status');
@@ -259,20 +246,19 @@
     const orderDetail = document.querySelector('#mockup-order-detail');
     if (orderDetail) {
         const requestedCode = orderDetail.dataset.orderCode;
-        const order = demoOrders[requestedCode] || demoOrders['O-2025-019'];
-        const orderCode = demoOrders[requestedCode] ? requestedCode : 'O-2025-019';
+        const order = demoOrders[requestedCode] || demoOrders['O-0001'];
+        const orderCode = demoOrders[requestedCode] ? requestedCode : 'O-0001';
         const detailItems = document.querySelector('#order-detail-items');
-        const total = order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
         const quantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
         document.querySelector('#order-detail-code-top').textContent = orderCode;
         document.querySelector('#order-summary-code').textContent = orderCode;
         document.querySelector('#order-detail-customer').textContent = order.customer;
         document.querySelector('#order-detail-date').textContent = order.date;
         document.querySelector('#order-detail-quantity').textContent = `${quantity} ${quantity === 1 ? 'articolo' : 'articoli'}`;
-        document.querySelector('#order-detail-paid').textContent = `€ ${formatEuro(order.paid)}`;
-        document.querySelector('#order-detail-residual').textContent = `€ ${formatEuro(Math.max(0, total - order.paid))}`;
+        document.querySelector('#order-detail-paid').textContent = `€ ${pricePlaceholder}`;
+        document.querySelector('#order-detail-residual').textContent = `€ ${pricePlaceholder}`;
         document.querySelector('#order-detail-delivery').textContent = order.delivery;
-        document.querySelector('#order-detail-total').textContent = `€ ${formatEuro(total)}`;
+        document.querySelector('#order-detail-total').textContent = `€ ${pricePlaceholder}`;
         detailItems.replaceChildren();
         order.items.forEach((item) => {
             const row = document.createElement('article');
@@ -294,7 +280,7 @@
             itemQuantity.textContent = item.quantity;
             const lineTotal = document.createElement('div');
             lineTotal.className = 'cart-line-total';
-            lineTotal.textContent = `€ ${formatEuro(item.unitPrice * item.quantity)}`;
+            lineTotal.textContent = `€ ${pricePlaceholder}`;
             row.append(imageLink, info, itemQuantity, lineTotal);
             detailItems.append(row);
         });
@@ -331,12 +317,12 @@
     const checkoutForm = document.querySelector('#checkout-form');
     const checkoutTotalNode = document.querySelector('#checkout-order-total');
     const checkoutOrderLines = document.querySelector('#checkout-order-lines');
-    let checkoutTotal = 3530;
+    let checkoutTotal = 0;
     if (checkoutForm && checkoutOrderLines) {
         const params = new URLSearchParams(window.location.search);
-        const requestedCode = params.get('order') || 'O-2025-019';
-        const order = demoOrders[requestedCode] || demoOrders['O-2025-019'];
-        const orderCode = demoOrders[requestedCode] ? requestedCode : 'O-2025-019';
+        const requestedCode = params.get('order') || 'O-0001';
+        const order = demoOrders[requestedCode] || demoOrders['O-0001'];
+        const orderCode = demoOrders[requestedCode] ? requestedCode : 'O-0001';
         if (params.get('confirmed') === '1') saveOrderStatus(orderCode, 'Confermato');
         const checkoutStatus = readOrderStatus(orderCode, order.status);
         const checkoutStatusNode = document.querySelector('#checkout-order-status');
@@ -344,7 +330,7 @@
         checkoutStatusNode.className = `badge rounded-pill ${statusClass[checkoutStatus] || statusClass.Bozza}`;
         checkoutStatusNode.textContent = checkoutStatus;
         checkoutTotal = order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-        checkoutTotalNode.textContent = `€ ${formatEuro(checkoutTotal)}`;
+        checkoutTotalNode.textContent = `€ ${pricePlaceholder}`;
         checkoutOrderLines.replaceChildren();
         order.items.forEach((item) => {
             const line = document.createElement('div');
@@ -355,7 +341,7 @@
             count.textContent = ` × ${item.quantity}`;
             description.append(count);
             const price = document.createElement('strong');
-            price.textContent = `€ ${formatEuro(item.unitPrice * item.quantity)}`;
+            price.textContent = `€ ${pricePlaceholder}`;
             line.append(description, price);
             checkoutOrderLines.append(line);
         });
@@ -374,7 +360,7 @@
     const paymentResidual = document.querySelector('#payment-residual');
     function updateResidual() {
         if (!paymentAmount || !paymentResidual) return;
-        paymentResidual.textContent = `€ ${formatEuro(Math.max(0, checkoutTotal - Number(paymentAmount.value || 0)))}`;
+        paymentResidual.textContent = `€ ${pricePlaceholder}`;
     }
     paymentAmount?.addEventListener('input', updateResidual);
     updateResidual();
@@ -388,7 +374,7 @@
             status.textContent = 'Confermato';
         }
         const params = new URLSearchParams(window.location.search);
-        saveOrderStatus(params.get('order') || 'O-2025-019', 'Confermato');
+        saveOrderStatus(params.get('order') || 'O-0001', 'Confermato');
         toast.classList.add('show');
         window.setTimeout(() => toast.classList.remove('show'), 3500);
     });
@@ -397,26 +383,20 @@
 
     const articlePrice = document.querySelector('#article-price');
     if (articlePrice) {
-        const basePrice = Number(articlePrice.dataset.basePrice || 0);
         const currentColor = document.querySelector('#article-current-color');
         const surchargeTotal = document.querySelector('#article-surcharge-total');
-        const finishSelect = document.querySelector('#article-finish');
         document.querySelectorAll('.article-color-choice').forEach((choice) => {
             const label = document.querySelector(`label[for="${choice.id}"]`);
             label?.querySelector('.color-swatch')?.style.setProperty('--swatch-color', choice.dataset.swatch);
         });
         function updateArticleConfiguration() {
             const selectedColor = document.querySelector('.article-color-choice:checked');
-            const selectedFinish = finishSelect?.selectedOptions[0];
-            const colorSurcharge = Number(selectedColor?.dataset.surcharge || 0);
-            const finishSurcharge = Number(selectedFinish?.dataset.surcharge || 0);
-            const surcharge = colorSurcharge + finishSurcharge;
-            articlePrice.textContent = formatEuro(basePrice + surcharge);
-            if (surchargeTotal) surchargeTotal.textContent = `€ ${formatEuro(surcharge)}`;
+            articlePrice.textContent = pricePlaceholder;
+            if (surchargeTotal) surchargeTotal.textContent = `€ ${pricePlaceholder}`;
             if (currentColor && selectedColor) currentColor.textContent = selectedColor.value;
         }
         document.querySelectorAll('.article-color-choice').forEach((choice) => choice.addEventListener('change', updateArticleConfiguration));
-        finishSelect?.addEventListener('change', updateArticleConfiguration);
+        document.querySelector('#article-finish')?.addEventListener('change', updateArticleConfiguration);
         updateArticleConfiguration();
     }
 })();

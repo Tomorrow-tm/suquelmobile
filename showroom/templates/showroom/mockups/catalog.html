@@ -16,9 +16,9 @@
         <div class="filter-heading"><h2>Filtra articoli</h2><button class="filter-reset" type="button" id="filter-reset">Azzera</button></div>
         <div class="filter-group">
             <h3>Ambiente</h3>
-            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Soggiorno"><span class="form-check-label">Soggiorno</span></label>
-            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Camera"><span class="form-check-label">Camera da letto</span></label>
-            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Cucina"><span class="form-check-label">Cucina</span></label>
+            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Soggiorno"><span class="form-check-label">Ambiente</span></label>
+            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Camera"><span class="form-check-label">Ambiente</span></label>
+            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Cucina"><span class="form-check-label">Ambiente</span></label>
         </div>
         <div class="filter-group">
             <h3>Tipologia</h3>
@@ -29,52 +29,57 @@
                 <option value="Accessorio">Complementi</option>
             </select>
         </div>
+        <div class="filter-group">
+            <h3>Ordina per</h3>
+            <select id="catalog-sort" class="form-select form-select-sm" aria-label="Ordina articoli">
+                <option>In evidenza</option>
+                <option>Nome</option>
+                <option>Prezzo crescente</option>
+            </select>
+        </div>
     </aside>
 
     <section class="catalog-results" aria-label="Articoli disponibili">
-        <div class="results-toolbar"><span><strong id="catalog-count">6</strong> articoli</span><label class="sort-control">Ordina per <select class="form-select form-select-sm" aria-label="Ordina articoli"><option>In evidenza</option><option>Nome</option><option>Prezzo crescente</option></select></label></div>
-        <div class="row row-cols-1 row-cols-lg-2 row-cols-xxl-3 g-4 product-grid" id="product-grid">
-            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Divano" data-search="divano soggiorno">
+        <div class="row row-cols-1 row-cols-lg-2 row-cols-xl-3 g-4 product-grid" id="product-grid">
+            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Divano" data-search="nome prodotto ambiente produttore">
                 <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='divano-nuvola' %}" aria-label="Dettaglio Divano">
-                        <span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto del divano"></span>
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='divano-nuvola' %}" aria-label="Dettaglio Nome Prodotto">
+                        <span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span>
                     </a>
                     <div class="card-body d-flex flex-column">
-                        <div class="product-card-meta"><span>Soggiorno</span><span>Ligne Studio</span></div>
-                        <h2 class="card-title h5">Divano</h2>
-                        <p class="product-description">Linee essenziali, seduta ampia e rivestimento in tessuto sfoderabile.</p>
-                        <div class="product-card-bottom mt-auto"><strong class="product-price">€ 1.890,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='divano-nuvola' %}">Dettaglio</a></div>
+                        <div class="product-card-meta"><span>Ambiente</span><span>Produttore</span></div>
+                        <div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong></div>
                     </div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Sedia" data-search="sedia soggiorno">
+            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Sedia" data-search="nome prodotto ambiente produttore">
                 <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}" aria-label="Dettaglio Sedia"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto della sedia"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Soggiorno</span><span>Casa Forma</span></div><h2 class="card-title h5">Sedia</h2><p class="product-description">Una seduta compatta con struttura in legno e rivestimento naturale.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 690,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}">Dettaglio</a></div></div>
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Produttore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong></div></div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-category="Cucina" data-kind="Tavolo" data-search="tavolo nord forma legno cucina">
+            <div class="col product-card-wrap" data-category="Cucina" data-kind="Tavolo" data-search="nome prodotto ambiente produttore">
                 <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='tavolo-nord' %}" aria-label="Dettaglio Tavolo"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto del tavolo"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Cucina</span><span>Forma Legno</span></div><h2 class="card-title h5">Tavolo</h2><p class="product-description">Tavolo da pranzo in rovere, progettato per l’uso quotidiano.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 1.140,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='tavolo-nord' %}">Dettaglio</a></div></div>
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='tavolo-nord' %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Produttore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong></div></div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-category="Camera" data-kind="Letto" data-search="letto aria ligne studio camera">
+            <div class="col product-card-wrap" data-category="Camera" data-kind="Letto" data-search="nome prodotto ambiente produttore">
                 <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='letto-aria' %}" aria-label="Dettaglio Letto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto del letto"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Camera</span><span>Ligne Studio</span></div><h2 class="card-title h5">Letto</h2><p class="product-description">Letto matrimoniale con testiera imbottita e profilo sottile.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 1.490,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='letto-aria' %}">Dettaglio</a></div></div>
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='letto-aria' %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Produttore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong></div></div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Accessorio" data-search="lampada lume casa forma soggiorno">
+            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Accessorio" data-search="nome prodotto ambiente produttore">
                 <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='lampada-lume' %}" aria-label="Dettaglio Lampada"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto della lampada"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Soggiorno</span><span>Casa Forma</span></div><h2 class="card-title h5">Lampada</h2><p class="product-description">Lampada da terra orientabile, con finitura opaca e luce calda.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 260,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='lampada-lume' %}">Dettaglio</a></div></div>
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='lampada-lume' %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Produttore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong></div></div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Accessorio" data-search="madia levante forma legno soggiorno">
+            <div class="col product-card-wrap" data-category="Soggiorno" data-kind="Accessorio" data-search="nome prodotto ambiente produttore">
                 <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='madia-levante' %}" aria-label="Dettaglio Madia"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto della madia"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Soggiorno</span><span>Forma Legno</span></div><h2 class="card-title h5">Madia</h2><p class="product-description">Contenitore a tre ante, con vani interni regolabili.</p><div class="product-card-bottom mt-auto"><strong class="product-price">€ 980,00</strong><a class="btn btn-sm btn-outline-dark" href="{% url 'mockup_article_detail' slug='madia-levante' %}">Dettaglio</a></div></div>
+                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='madia-levante' %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
+                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Produttore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong></div></div>
                 </article>
             </div>
         </div>
