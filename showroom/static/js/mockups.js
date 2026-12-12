@@ -170,30 +170,30 @@
         'O-0001': {
             customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Bozza', paid: 0, delivery: 'Da definire',
             items: [
-                { name: 'Nome Prodotto', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 0 },
-                { name: 'Nome Prodotto', options: 'Sabbia · Lino', quantity: 2, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Verde salvia · Materiale', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Sabbia · Materiale', quantity: 2, unitPrice: 0 },
                 { name: 'Nome Prodotto', options: 'Nero opaco', quantity: 1, unitPrice: 0 },
             ],
         },
         'O-0002': {
             customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Bozza', paid: 0, delivery: 'Da definire',
             items: [
-                { name: 'Nome Prodotto', options: 'Verde salvia · Tessuto', quantity: 1, unitPrice: 0 },
-                { name: 'Nome Prodotto', options: 'Sabbia · Lino', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Verde salvia · Materiale', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Sabbia · Materiale', quantity: 1, unitPrice: 0 },
             ],
         },
         'O-0003': {
             customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Confermato', paid: 0, delivery: 'Da programmare',
             items: [
-                { name: 'Nome Prodotto', options: 'Sabbia · Lino', quantity: 1, unitPrice: 0 },
-                { name: 'Nome Prodotto', options: 'Grigio perla · Tessuto', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Sabbia · Materiale', quantity: 1, unitPrice: 0 },
+                { name: 'Nome Prodotto', options: 'Grigio perla · Materiale', quantity: 1, unitPrice: 0 },
                 { name: 'Nome Prodotto', options: 'Noce chiaro', quantity: 1, unitPrice: 0 },
                 { name: 'Nome Prodotto', options: 'Rovere naturale', quantity: 1, unitPrice: 0 },
             ],
         },
         'O-0004': {
             customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Completato', paid: 0, delivery: 'Consegnato',
-            items: [{ name: 'Nome Prodotto', options: 'Sabbia · Lino', quantity: 1, unitPrice: 0 }],
+            items: [{ name: 'Nome Prodotto', options: 'Sabbia · Materiale', quantity: 1, unitPrice: 0 }],
         },
         'O-0005': {
             customer: 'Nome Cognome', date: 'GG/MM/AAAA', status: 'Bozza', paid: 0, delivery: 'Da definire',
@@ -335,18 +335,17 @@
         order.items.forEach((item) => {
             const line = document.createElement('div');
             line.className = 'checkout-line';
-            const description = document.createElement('span');
-            description.textContent = item.name;
-            const count = document.createElement('small');
-            count.textContent = ` × ${item.quantity}`;
-            description.append(count);
+            const details = document.createElement('div');
+            const name = document.createElement('span');
+            name.textContent = item.name;
+            const options = document.createElement('small');
+            options.textContent = `${item.options} · × ${item.quantity}`;
+            details.append(name, options);
             const price = document.createElement('strong');
             price.textContent = `€ ${pricePlaceholder}`;
-            line.append(description, price);
+            line.append(details, price);
             checkoutOrderLines.append(line);
         });
-        const amountField = document.querySelector('#payment-amount');
-        if (amountField) amountField.value = checkoutTotal.toFixed(2);
     }
 
     const addressFields = document.querySelector('#address-fields');

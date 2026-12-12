@@ -10,13 +10,13 @@
         <div class="cart-table-heading"><span>Articolo</span><span>Quantità</span><span>Totale</span></div>
         <article class="cart-item">
             <a href="{% url 'mockup_article_detail' slug='divano-nuvola' %}" class="cart-item-image photo-placeholder" role="img" aria-label="Spazio per la foto dell'articolo"></a>
-            <div class="cart-item-info"><a href="{% url 'mockup_article_detail' slug='divano-nuvola' %}" class="cart-item-name">Nome Prodotto</a><span>Verde salvia · Tessuto</span><span class="cart-mobile-price">€ XX,XX</span></div>
+            <div class="cart-item-info"><a href="{% url 'mockup_article_detail' slug='divano-nuvola' %}" class="cart-item-name">Nome Prodotto</a><span>Verde salvia · Materiale</span><span class="cart-mobile-price">€ XX,XX</span></div>
             <div class="quantity-stepper"><button type="button" class="quantity-change" data-change="-1" aria-label="Riduci quantità">−</button><input class="cart-quantity" type="number" min="1" value="1" aria-label="Quantità articolo"><button type="button" class="quantity-change" data-change="1" aria-label="Aumenta quantità">+</button></div>
             <div class="cart-line-total">€ <span class="line-total">XX,XX</span><button type="button" class="remove-item" aria-label="Rimuovi articolo">Rimuovi</button></div>
         </article>
         <article class="cart-item">
             <a href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}" class="cart-item-image photo-placeholder" role="img" aria-label="Spazio per la foto dell'articolo"></a>
-            <div class="cart-item-info"><a href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}" class="cart-item-name">Nome Prodotto</a><span>Sabbia · Lino</span><span class="cart-mobile-price">€ XX,XX</span></div>
+            <div class="cart-item-info"><a href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}" class="cart-item-name">Nome Prodotto</a><span>Sabbia · Materiale</span><span class="cart-mobile-price">€ XX,XX</span></div>
             <div class="quantity-stepper"><button type="button" class="quantity-change" data-change="-1" aria-label="Riduci quantità">−</button><input class="cart-quantity" type="number" min="1" value="2" aria-label="Quantità articolo"><button type="button" class="quantity-change" data-change="1" aria-label="Aumenta quantità">+</button></div>
             <div class="cart-line-total">€ <span class="line-total">XX,XX</span><button type="button" class="remove-item" aria-label="Rimuovi articolo">Rimuovi</button></div>
         </article>
@@ -30,7 +30,7 @@
     </section>
     <aside class="order-summary">
         <p class="eyebrow">RIEPILOGO</p><h2>Ordine <span id="cart-order-code">O-0001</span></h2>
-        <div class="summary-row order-state-row"><span>Stato</span><span class="badge rounded-pill text-bg-secondary" id="cart-order-status">Bozza</span></div>
+        <div class="summary-row order-state-row"><span>Stato</span><span class="badge rounded-pill text-bg-secondary">Bozza</span></div>
         <div class="summary-row"><span>Articoli</span><span id="cart-quantity-total">4 pezzi</span></div>
         <div class="summary-row"><span>Subtotale</span><span>€ <span id="cart-subtotal">XX,XX</span></span></div>
         <div class="summary-row"><span>Consegna</span><span>Da definire</span></div>

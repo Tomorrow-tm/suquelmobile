@@ -5,15 +5,15 @@
 <section class="article-layout">
     <div class="article-photo-frame"><div class="photo-placeholder article-photo-placeholder" role="img" aria-label="Spazio per la foto dell'articolo"></div></div>
     <div class="article-copy">
-        <p class="eyebrow">Ambiente <span class="eyebrow-divider">/</span> Produttore</p>
+        <p class="eyebrow">Ambiente <span class="eyebrow-divider">/</span> Fornitore</p>
         <h1>Nome Prodotto</h1>
         <p class="article-intro">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent vitae eros eget tellus tristique bibendum.</p>
         <p class="article-price">€ <span id="article-price">XX,XX</span></p>
         <p class="availability"><span class="availability-dot"></span>{% if slug == 'letto-aria' %}Disponibile su ordinazione{% elif slug == 'tavolo-nord' %}2 pezzi disponibili{% elif slug == 'lampada-lume' %}5 pezzi disponibili{% elif slug == 'madia-levante' %}1 pezzo disponibile{% elif slug == 'poltrona-olmo' %}3 pezzi disponibili{% else %}Disponibile in showroom{% endif %}</p>
         <hr class="soft-rule">
         <dl class="spec-list">
-            <div><dt>Dimensioni</dt><dd>{% if slug == 'poltrona-olmo' %}76 × 82 × 78 cm{% elif slug == 'tavolo-nord' %}180 × 90 × 75 cm{% elif slug == 'letto-aria' %}170 × 212 × 102 cm{% elif slug == 'lampada-lume' %}42 × 42 × 148 cm{% elif slug == 'madia-levante' %}160 × 45 × 78 cm{% else %}240 × 96 × 82 cm{% endif %}</dd></div>
-            <div><dt>Materiale</dt><dd>{% if slug == 'poltrona-olmo' %}Rovere e lino{% elif slug == 'tavolo-nord' %}Rovere massello{% elif slug == 'letto-aria' %}Legno e tessuto{% elif slug == 'lampada-lume' %}Metallo verniciato{% elif slug == 'madia-levante' %}Rovere impiallacciato{% else %}Tessuto e legno massello{% endif %}</dd></div>
+            <div><dt>Dimensioni</dt><dd>L x P x H</dd></div>
+            <div><dt>Materiale</dt><dd>Materiale</dd></div>
             <div><dt>Colore</dt><dd id="article-current-color">{% if slug == 'poltrona-olmo' %}Sabbia{% elif slug == 'tavolo-nord' %}Rovere naturale{% elif slug == 'letto-aria' %}Grigio perla{% elif slug == 'lampada-lume' %}Nero opaco{% elif slug == 'madia-levante' %}Noce chiaro{% else %}Verde salvia{% endif %}</dd></div>
         </dl>
         <div class="article-options">

@@ -152,7 +152,8 @@ body.app-shell { background: var(--canvas); color: var(--ink); font-family: Aria
 .payment-section .section-title { margin-bottom: 18px; }
 .checkout-summary { padding: 23px; }
 .checkout-line { display: flex; justify-content: space-between; gap: 10px; color: #666961; font-size: 11px; padding: 9px 0; border-bottom: 1px solid #f0efeb; }
-.checkout-line small { color: #92948c; }
+.checkout-line > div { display: flex; flex-direction: column; gap: 3px; }
+.checkout-line small { color: #92948c; font-size: 10px; }
 .checkout-line strong { color: #3a3c36; font-size: 11px; white-space: nowrap; }
 .balance-box { display: flex; justify-content: space-between; align-items: center; background: #f4f5f1; border-radius: 5px; padding: 12px; color: #72756d; font-size: 10px; }
 .balance-box strong { color: var(--olive-dark); font-size: 13px; }
