@@ -27,7 +27,9 @@
         <div class="summary-total"><span>Totale ordine</span><strong id="order-detail-total">—</strong></div>
         <p class="summary-note" id="order-detail-note">Dati dimostrativi dell'ordine.</p>
         <button class="btn btn-dark w-100" type="button" id="order-confirm-button" data-confirm-order>Conferma ordine</button>
-        <a class="btn btn-dark w-100 d-none" id="order-payment-link" href="{% url 'mockup_checkout' %}?order={{ order_code }}&amp;confirmed=1">Registra pagamento</a>
+        <a class="btn btn-dark w-100 d-none mt-2" id="order-payment-link" href="{% url 'mockup_checkout' %}?order={{ order_code }}&amp;confirmed=1">Registra pagamento</a>
+        <label class="form-label small d-none mt-2" for="order-delivery-date" id="order-delivery-date-label">Data effettiva</label>
+        <input class="form-control form-control-sm d-none" type="date" id="order-delivery-date">
     </aside>
 </div>
 <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="order-demo-toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true"><div class="d-flex"><div class="toast-body">Ordine confermato. Dati dimostrativi del mockup.</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-order-toast-dismiss aria-label="Chiudi"></button></div></div></div>

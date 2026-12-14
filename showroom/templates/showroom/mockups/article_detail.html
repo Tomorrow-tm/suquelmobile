@@ -8,13 +8,15 @@
         <p class="eyebrow">Ambiente <span class="eyebrow-divider">/</span> Fornitore</p>
         <h1>Nome Prodotto</h1>
         <p class="article-intro">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent vitae eros eget tellus tristique bibendum.</p>
-        <p class="article-price">€ <span id="article-price">XX,XX</span></p>
-        <p class="availability"><span class="availability-dot"></span>{% if slug == 'letto-aria' %}Disponibile su ordinazione{% elif slug == 'tavolo-nord' %}2 pezzi disponibili{% elif slug == 'lampada-lume' %}5 pezzi disponibili{% elif slug == 'madia-levante' %}1 pezzo disponibile{% elif slug == 'poltrona-olmo' %}3 pezzi disponibili{% else %}Disponibile in showroom{% endif %}</p>
+        <div class="article-price-stock">
+            <p class="article-price">€ <span id="article-price">XX,XX</span></p>
+        </div>
         <hr class="soft-rule">
         <dl class="spec-list">
             <div><dt>Dimensioni</dt><dd>L x P x H</dd></div>
             <div><dt>Materiale</dt><dd>Materiale</dd></div>
             <div><dt>Colore</dt><dd id="article-current-color">{% if slug == 'poltrona-olmo' %}Sabbia{% elif slug == 'tavolo-nord' %}Rovere naturale{% elif slug == 'letto-aria' %}Grigio perla{% elif slug == 'lampada-lume' %}Nero opaco{% elif slug == 'madia-levante' %}Noce chiaro{% else %}Verde salvia{% endif %}</dd></div>
+            <div><dt>Giacenza</dt><dd id="article-current-inventory">X pz</dd></div>
         </dl>
         <div class="article-options">
             <fieldset class="color-option-group">
@@ -31,15 +33,22 @@
             <div class="finish-option-group">
                 <label class="form-label" for="article-finish">Finitura</label>
                 <select class="form-select" id="article-finish">
-                    <option value="standard" data-surcharge="0">Standard · Inclusa</option>
-                    <option value="premium" data-surcharge="0">Premium · + € XX,XX</option>
-                    <option value="speciale" data-surcharge="0">Speciale · + € XX,XX</option>
+                    <option value="standard" data-article-option-characteristic="Finitura" data-article-option-value="Standard" data-surcharge="0">Standard · Inclusa</option>
+                    <option value="premium" data-article-option-characteristic="Finitura" data-article-option-value="Premium" data-surcharge="0">Premium · + € XX,XX</option>
+                    <option value="speciale" data-article-option-characteristic="Finitura" data-article-option-value="Speciale" data-surcharge="0">Speciale · + € XX,XX</option>
                 </select>
             </div>
+            <div id="article-extra-options"></div>
             <p class="article-surcharge-summary">Sovrapprezzo selezioni <strong id="article-surcharge-total">€ XX,XX</strong></p>
         </div>
-        <div class="article-actions"><label class="visually-hidden" for="article-quantity">Quantità</label><input id="article-quantity" class="form-control quantity-input" type="number" min="1" value="1"><a class="btn btn-dark flex-grow-1" href="{% url 'mockup_cart' %}">Aggiungi al carrello</a></div>
-        <p class="article-note">Valori a scopo dimostrativo.</p>
+        <p id="article-withdrawn-message" class="alert alert-warning d-none">Articolo ritirato dal catalogo.</p>
+        <div class="article-actions"><label class="visually-hidden" for="article-quantity">Quantità</label><input id="article-quantity" class="form-control quantity-input" type="number" min="1" value="1"><a class="btn btn-dark flex-grow-1" href="{% url 'mockup_cart' %}" id="article-add-to-cart">Aggiungi al carrello</a></div>
     </div>
 </section>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="catalog-admin-toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true">
+        <div class="d-flex"><div class="toast-body" id="catalog-admin-toast-message"></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-admin-toast-dismiss aria-label="Chiudi"></button></div>
+    </div>
+</div>
 {% endblock %}

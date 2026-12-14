@@ -12,6 +12,8 @@ class EmployeeManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("L'email è obbligatoria")
+        if extra_fields.get('role') == EmployeeRole.ADMINISTRATOR:
+            extra_fields['is_staff'] = True
         email = self.normalize_email(email)
         employee = self.model(email=email, **extra_fields)
         employee.set_password(password)

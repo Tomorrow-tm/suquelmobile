@@ -29,6 +29,9 @@ urlpatterns = [
     path('mockups/dipendenti/', login_required(TemplateView.as_view(
         template_name='showroom/mockups/employees.html',
     )), name='mockup_employees'),
+    path('mockups/produttori/', login_required(TemplateView.as_view(
+        template_name='showroom/mockups/manufacturers.html',
+    )), name='mockup_manufacturers'),
     path('mockups/clienti/', login_required(TemplateView.as_view(
         template_name='showroom/mockups/customers.html',
     )), name='mockup_customers'),

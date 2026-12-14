@@ -6,7 +6,8 @@
     <a class="btn btn-dark" href="{% url 'mockup_catalog' %}">+ Nuovo ordine</a>
 </div>
 <div class="list-summary">
-    <span><strong>6</strong> ordini recenti</span>
+    <span><strong id="orders-count">6</strong> ordini recenti</span>
+    <span id="orders-customer-filter" class="d-none"></span>
     <label class="status-filter">Stato
         <select id="order-status-filter" class="form-select form-select-sm">
             <option value="">Tutti</option>
@@ -16,23 +17,23 @@
             <option>Annullato</option>
         </select>
     </label>
-    <span class="list-summary-caption">Dati di esempio · non collegati al database</span>
 </div>
 <div class="table-card">
     <div class="table-responsive">
         <table class="table align-middle data-table">
             <thead><tr><th>Ordine</th><th>Data</th><th>Cliente</th><th>Totale</th><th>Stato</th><th class="text-end">Azioni</th></tr></thead>
             <tbody id="orders-table">
-                <tr data-order-code="O-0001" data-status="Bozza"><td class="table-code">O-0001</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-secondary order-status">Bozza</span></td><td class="text-end"><div class="order-row-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0001' %}">Dettaglio</a><button class="btn btn-sm btn-outline-secondary" type="button" data-cancel-draft>Annulla</button></div></td></tr>
-                <tr data-order-code="O-0002" data-status="Bozza"><td class="table-code">O-0002</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-secondary order-status">Bozza</span></td><td class="text-end"><div class="order-row-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0002' %}">Dettaglio</a><button class="btn btn-sm btn-outline-secondary" type="button" data-cancel-draft>Annulla</button></div></td></tr>
-                <tr data-order-code="O-0003" data-status="Confermato"><td class="table-code">O-0003</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-primary order-status">Confermato</span></td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0003' %}">Dettaglio</a></td></tr>
-                <tr data-order-code="O-0004" data-status="Completato"><td class="table-code">O-0004</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-success order-status">Completato</span></td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0004' %}">Dettaglio</a></td></tr>
-                <tr data-order-code="O-0005" data-status="Bozza"><td class="table-code">O-0005</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-secondary order-status">Bozza</span></td><td class="text-end"><div class="order-row-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0005' %}">Dettaglio</a><button class="btn btn-sm btn-outline-secondary" type="button" data-cancel-draft>Annulla</button></div></td></tr>
-                <tr data-order-code="O-0006" data-status="Completato"><td class="table-code">O-0006</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-success order-status">Completato</span></td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0006' %}">Dettaglio</a></td></tr>
+                <tr data-order-code="O-0001" data-customer-code="C-1048" data-status="Bozza"><td class="table-code">O-0001</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-secondary order-status">Bozza</span></td><td class="text-end"><div class="order-row-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0001' %}">Dettaglio</a><button class="btn btn-sm btn-outline-secondary" type="button" data-cancel-draft>Annulla</button></div></td></tr>
+                <tr data-order-code="O-0002" data-customer-code="C-1047" data-status="Bozza"><td class="table-code">O-0002</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-secondary order-status">Bozza</span></td><td class="text-end"><div class="order-row-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0002' %}">Dettaglio</a><button class="btn btn-sm btn-outline-secondary" type="button" data-cancel-draft>Annulla</button></div></td></tr>
+                <tr data-order-code="O-0003" data-customer-code="C-1046" data-status="Confermato"><td class="table-code">O-0003</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-primary order-status">Confermato</span></td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0003' %}">Dettaglio</a></td></tr>
+                <tr data-order-code="O-0004" data-customer-code="C-1045" data-status="Completato"><td class="table-code">O-0004</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-success order-status">Completato</span></td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0004' %}">Dettaglio</a></td></tr>
+                <tr data-order-code="O-0005" data-customer-code="C-1048" data-status="Bozza"><td class="table-code">O-0005</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-secondary order-status">Bozza</span></td><td class="text-end"><div class="order-row-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0005' %}">Dettaglio</a><button class="btn btn-sm btn-outline-secondary" type="button" data-cancel-draft>Annulla</button></div></td></tr>
+                <tr data-order-code="O-0006" data-customer-code="C-1047" data-status="Completato"><td class="table-code">O-0006</td><td>GG/MM/AAAA</td><td><strong>Nome Cognome</strong></td><td>€ XX,XX</td><td><span class="badge rounded-pill text-bg-success order-status">Completato</span></td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mockup_order_detail' order_code='O-0006' %}">Dettaglio</a></td></tr>
             </tbody>
         </table>
     </div>
 </div>
+<p id="orders-filter-empty" class="empty-state d-none">Nessun ordine per questo cliente.</p>
 <div class="order-status-note">
     <span class="status-pill status-muted"><span></span>Bozza</span><span>In attesa di conferma</span>
     <span class="status-pill status-blue"><span></span>Confermato</span><span>Ordine registrato, in gestione</span>
