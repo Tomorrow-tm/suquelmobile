@@ -1,7 +1,4 @@
 {% extends 'showroom/base.html' %}
 {% block content %}
 <h1>Benvenuto, {{ user.first_name }}</h1>
-{% if user.is_administrator %}
-    <p><a href="{% url 'add_employee' %}">Aggiungi dipendente</a></p>
-{% endif %}
 {% endblock %}

@@ -43,7 +43,7 @@
 <p><strong>Totale: {{ total }} €</strong></p>
 
 {% if order.is_draft %}
-<p><a href="{% url 'choose_article' order.id %}">Aggiungi articolo</a></p>
+<p><a href="{% url 'choose_article' order.id %}">Aggiungi articoli</a></p>
 <form method="post" action="{% url 'confirm_order' order.id %}" style="display:inline">
     {% csrf_token %}<button type="submit">Conferma ordine</button>
 </form>

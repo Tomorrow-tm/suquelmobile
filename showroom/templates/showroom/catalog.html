@@ -2,14 +2,6 @@
 {% block content %}
 <h1>Catalogo</h1>
 
-{% if user.is_administrator %}
-<p>
-    <a href="{% url 'add_article' %}">Aggiungi articolo</a> |
-    <a href="{% url 'add_manufacturer' %}">Aggiungi produttore</a> |
-    <a href="{% url 'add_option' %}">Aggiungi opzione</a>
-</p>
-{% endif %}
-
 <form method="get">
     {{ form.as_p }}
     <button type="submit">Filtra</button>

@@ -2,7 +2,7 @@
 {% block title %}Nome Prodotto{% endblock %}
 {% block content %}
 <nav class="breadcrumb-line" aria-label="breadcrumb"><a href="{% url 'mockup_catalog' %}">Catalogo</a><span>/</span><span>Nome Prodotto</span></nav>
-<section class="article-layout">
+<section class="article-layout" data-article-slug="{{ slug }}">
     <div class="article-photo-frame"><div class="photo-placeholder article-photo-placeholder" role="img" aria-label="Spazio per la foto dell'articolo"></div></div>
     <div class="article-copy">
         <p class="eyebrow">Ambiente <span class="eyebrow-divider">/</span> Fornitore</p>
@@ -42,13 +42,16 @@
             <p class="article-surcharge-summary">Sovrapprezzo selezioni <strong id="article-surcharge-total">€ XX,XX</strong></p>
         </div>
         <p id="article-withdrawn-message" class="alert alert-warning d-none">Articolo ritirato dal catalogo.</p>
-        <div class="article-actions"><label class="visually-hidden" for="article-quantity">Quantità</label><input id="article-quantity" class="form-control quantity-input" type="number" min="1" value="1"><a class="btn btn-dark flex-grow-1" href="{% url 'mockup_cart' %}" id="article-add-to-cart">Aggiungi al carrello</a></div>
+        <div class="article-actions">
+            <label class="visually-hidden" for="article-quantity">Quantità</label>
+            <input id="article-quantity" class="form-control quantity-input" type="number" min="1" value="1">
+            {% if request.GET.ordine %}
+            <a class="btn btn-dark flex-grow-1" href="{% url 'mockup_order_detail' order_code=request.GET.ordine %}" id="article-add-to-order" data-add-to-order data-order-code="{{ request.GET.ordine }}" data-order-line-index="{{ request.GET.riga|default:'' }}" data-article-slug="{{ slug }}">{% if request.GET.riga %}Salva modifiche{% else %}Aggiungi all’ordine{% endif %}</a>
+            {% else %}
+            <a class="btn btn-dark flex-grow-1" href="{% url 'mockup_customers' %}">Seleziona cliente</a>
+            {% endif %}
+        </div>
     </div>
 </section>
 
-<div class="toast-container position-fixed bottom-0 end-0 p-3">
-    <div id="catalog-admin-toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true">
-        <div class="d-flex"><div class="toast-body" id="catalog-admin-toast-message"></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-admin-toast-dismiss aria-label="Chiudi"></button></div>
-    </div>
-</div>
 {% endblock %}
