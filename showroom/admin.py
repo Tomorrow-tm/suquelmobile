@@ -8,26 +8,26 @@ from showroom.models import (
 )
 
 
+def _is_active_employee(user):
+    return user.is_active and (
+        user.is_superuser or getattr(user, 'role', None) in EmployeeRole.values
+    )
+
+
 class AdministratorAuthenticationForm(AdminAuthenticationForm):
     def confirm_login_allowed(self, user):
         if not user.is_active:
             return super().confirm_login_allowed(user)
-        if (
-            user.is_superuser
-            or getattr(user, 'role', None) == EmployeeRole.ADMINISTRATOR
-        ):
+        if _is_active_employee(user):
             return
-        raise ValidationError('Solo gli amministratori possono accedere a Django Admin.')
+        raise ValidationError('Solo i dipendenti attivi possono accedere a Django Admin.')
 
 
 class EmployeeAdminSite(admin.AdminSite):
     login_form = AdministratorAuthenticationForm
 
     def has_permission(self, request):
-        user = request.user
-        return user.is_active and (
-            user.is_superuser or getattr(user, 'role', None) == EmployeeRole.ADMINISTRATOR
-        )
+        return _is_active_employee(request.user)
 
 
 employee_admin_site = EmployeeAdminSite(name='suquelmobile_admin')
@@ -82,7 +82,7 @@ class EmployeeCreationForm(forms.ModelForm):
     def save(self, commit=True):
         employee = super().save(commit=False)
         employee.set_password(self.cleaned_data['password1'])
-        employee.is_staff = employee.role == EmployeeRole.ADMINISTRATOR
+        employee.is_staff = True
         if commit:
             employee.save()
         return employee
@@ -119,7 +119,7 @@ class EmployeeAdmin(AdministratorModelAdmin):
         return ('password',) if obj else ()
 
     def save_model(self, request, obj, form, change):
-        obj.is_staff = obj.is_superuser or obj.role == EmployeeRole.ADMINISTRATOR
+        obj.is_staff = True
         super().save_model(request, obj, form, change)
 
 
@@ -128,6 +128,12 @@ class ManufacturerAdmin(AdministratorModelAdmin):
     list_display = ('name', 'phone_number', 'email')
     search_fields = ('name', 'email', 'phone_number')
     ordering = ('name',)
+
+    def has_module_permission(self, request):
+        return _is_active_employee(request.user)
+
+    def has_view_permission(self, request, obj=None):
+        return _is_active_employee(request.user)
 
 
 @admin.register(Option, site=employee_admin_site)
