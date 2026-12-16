@@ -53,6 +53,10 @@ class Employee(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return self.get_full_name()
 
+    def save(self, *args, **kwargs):
+        self.is_staff = self.role == EmployeeRole.ADMINISTRATOR or self.is_superuser
+        super().save(*args, **kwargs)
+
 
 
 class CustomerType(models.TextChoices):

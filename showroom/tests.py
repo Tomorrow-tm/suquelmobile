@@ -52,6 +52,50 @@ class EmployeeTestCase(TestCase):
             email='b@b.it', password='Segreta12345', first_name='Boss', last_name='Capo')
         self.assertTrue(admin.is_administrator())
 
+class AdminSiteTestCase(DatiDiProva):
+    def setUp(self):
+        self.admin_user = Employee.objects.create_user(
+            email='ad@a.it', password='Segreta12345', first_name='Ada', last_name='Neri',
+            role='ADMINISTRATOR')
+        self.standard = Employee.objects.create_user(
+            email='st@a.it', password='Segreta12345', first_name='Sara', last_name='Blu')
+
+    def test_standard_cannot_enter(self):
+        self.client.force_login(self.standard)
+        response = self.client.get(reverse('admin:showroom_article_changelist'))
+        self.assertEqual(response.status_code, 302)
+
+    def test_administrator_sees_compatibilities(self):
+        self.client.force_login(self.admin_user)
+        response = self.client.get(reverse('admin:showroom_article_change', args=[self.article.id]))
+        self.assertContains(response, 'compatibilities-TOTAL_FORMS')
+
+    def test_withdrawn_article_is_read_only(self):
+        self.article.withdraw()
+        self.client.force_login(self.admin_user)
+        response = self.client.get(reverse('admin:showroom_article_change', args=[self.article.id]))
+        self.assertNotContains(response, 'name="base_price"')
+
+    def test_create_employee_hashes_password(self):
+        self.client.force_login(self.admin_user)
+        self.client.post(reverse('admin:showroom_employee_add'), {
+            'first_name': 'Luca', 'last_name': 'Verdi', 'email': 'l@v.it', 'role': 'ADMINISTRATOR',
+            'password1': 'Segreta12345', 'password2': 'Segreta12345',
+        })
+        employee = Employee.objects.get(email='l@v.it')
+        self.assertNotEqual(employee.password, 'Segreta12345')
+        self.assertTrue(employee.check_password('Segreta12345'))
+        self.assertTrue(employee.is_staff)
+
+    def test_administrator_cannot_deactivate_himself(self):
+        self.client.force_login(self.admin_user)
+        self.client.post(reverse('admin:showroom_employee_change', args=[self.admin_user.id]), {
+            'email': 'ad@a.it', 'first_name': 'Ada', 'last_name': 'Neri',
+            'role': 'STANDARD', 'is_active': '',
+        })
+        self.admin_user.refresh_from_db()
+        self.assertEqual(self.admin_user.role, 'ADMINISTRATOR')
+        self.assertTrue(self.admin_user.is_active)
 
 class CustomerTestCase(DatiDiProva):
     def test_display_name(self):
