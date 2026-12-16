@@ -48,13 +48,13 @@ class Employee(AbstractBaseUser, PermissionsMixin):
         return f'{self.first_name} {self.last_name}'
 
     def is_administrator(self):
-        return self.role == EmployeeRole.ADMINISTRATOR
+        return bool(self.is_active and (self.is_superuser or self.role == EmployeeRole.ADMINISTRATOR))
 
     def __str__(self):
         return self.get_full_name()
 
     def save(self, *args, **kwargs):
-        self.is_staff = self.role == EmployeeRole.ADMINISTRATOR or self.is_superuser
+        self.is_staff = bool(self.is_superuser or self.role in EmployeeRole.values)
         super().save(*args, **kwargs)
 
 

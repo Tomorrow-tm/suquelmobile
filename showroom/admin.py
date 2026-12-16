@@ -10,6 +10,12 @@ admin.site.site_header = 'SuQuelMobile - Gestione'
 admin.site.site_title = 'SuQuelMobile'
 
 
+def _is_active_employee(user):
+    return user.is_active and (
+        user.is_superuser or getattr(user, 'role', None) in EmployeeRole.values
+    )
+
+
 class AdministratorOnlyMixin:
     """Solo gli amministratori usano queste sezioni. Nessuno può eliminare dati:
     gli RF non lo prevedono (gli articoli si ritirano)."""
@@ -83,6 +89,12 @@ class ManufacturerAdmin(AdministratorOnlyMixin, admin.ModelAdmin):
     list_display = ('name', 'phone_number', 'email')
     search_fields = ('name', 'email', 'phone_number')
     ordering = ('name',)
+
+    def has_module_permission(self, request):
+        return _is_active_employee(request.user)
+
+    def has_view_permission(self, request, obj=None):
+        return _is_active_employee(request.user)
 
 
 @admin.register(Option)

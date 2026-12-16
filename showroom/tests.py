@@ -52,6 +52,7 @@ class EmployeeTestCase(TestCase):
             email='b@b.it', password='Segreta12345', first_name='Boss', last_name='Capo')
         self.assertTrue(admin.is_administrator())
 
+
 class AdminSiteTestCase(DatiDiProva):
     def setUp(self):
         self.admin_user = Employee.objects.create_user(
@@ -63,7 +64,24 @@ class AdminSiteTestCase(DatiDiProva):
     def test_standard_cannot_enter(self):
         self.client.force_login(self.standard)
         response = self.client.get(reverse('admin:showroom_article_changelist'))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 403)
+
+    def test_standard_can_only_view_manufacturers(self):
+        self.client.force_login(self.standard)
+        changelist_url = reverse('admin:showroom_manufacturer_changelist')
+        response = self.client.get(changelist_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'Aggiungi produttore')
+
+        manufacturer = Manufacturer.objects.first()
+        if manufacturer:
+            change_url = reverse('admin:showroom_manufacturer_change', args=[manufacturer.id])
+            post_response = self.client.post(change_url, {
+                'name': 'NomeModificato',
+                'phone_number': manufacturer.phone_number,
+                'email': manufacturer.email,
+            })
+            self.assertEqual(post_response.status_code, 403)
 
     def test_administrator_sees_compatibilities(self):
         self.client.force_login(self.admin_user)
