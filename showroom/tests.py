@@ -22,8 +22,8 @@ class DatiDiProva(TestCase):
             manufacturer=cls.manufacturer, name='Divano', room='LIVING_ROOM', type='SOFA',
             dimensions='200x90', material='Tessuto', color='Grigio', finish='Opaco',
             base_price=Decimal('500.00'), stock=2, reorder_threshold=1)
-        cls.red = Option.objects.create(characteristic='Colore', value='Rosso')
-        cls.blue = Option.objects.create(characteristic='Colore', value='Blu')
+        cls.red = Option.objects.create(characteristic='COLOR', value='Rosso')
+        cls.blue = Option.objects.create(characteristic='COLOR', value='Blu')
         Compatibility.objects.create(article=cls.article, option=cls.red, surcharge=Decimal('50.00'))
         Compatibility.objects.create(article=cls.article, option=cls.blue, surcharge=Decimal('70.00'))
         cls.customer = Customer(
@@ -161,7 +161,7 @@ class ArticleTestCase(DatiDiProva):
             self.article.withdraw()
 
     def test_associable_options(self):
-        extra = Option.objects.create(characteristic='Materiale', value='Pelle')
+        extra = Option.objects.create(characteristic='MATERIAL', value='Pelle')
         self.assertEqual(list(self.article.get_associable_options()), [extra])
 
     def test_associate_twice(self):
@@ -170,7 +170,11 @@ class ArticleTestCase(DatiDiProva):
 
     def test_option_unique(self):
         with self.assertRaises(ValidationError):
-            catalog.add_option('Colore', 'Rosso')
+            catalog.add_option('COLOR', 'Rosso')
+
+    def test_characteristic_not_allowed(self):
+        with self.assertRaises(ValidationError):
+            catalog.add_option('Ripiani', '3')
 
 
 class OrderTestCase(DatiDiProva):
@@ -233,7 +237,7 @@ class OrderTestCase(DatiDiProva):
             self.new_order().add_line(self.article, 1, [self.red, self.blue])
 
     def test_incompatible_option(self):
-        other = Option.objects.create(characteristic='Materiale', value='Pelle')
+        other = Option.objects.create(characteristic='MATERIAL', value='Pelle')
         with self.assertRaises(ValidationError):
             self.new_order().add_line(self.article, 1, [other])
 
