@@ -22,7 +22,7 @@
     <tr><th>Caratteristica</th><th>Opzione</th><th>Sovrapprezzo</th></tr>
     {% for comp in compatibilities %}
     <tr>
-        <td>{{ comp.option.characteristic }}</td>
+        <td>{{ comp.option.get_characteristic_display }}</td>
         <td>{{ comp.option.value }}</td>
         <td>{{ comp.surcharge }} €</td>
     </tr>

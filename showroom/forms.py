@@ -72,7 +72,7 @@ class OrderLineForm(forms.Form):
                     initial = str(comp.option_id)
             if len(choices) == 1:
                 continue
-            self.fields[f'option_{index}'] = forms.ChoiceField(label=characteristic,choices=choices,required=False,initial=initial)
+            self.fields[f'option_{index}'] = forms.ChoiceField(label=comps[0].option.get_characteristic_display(),choices=choices,required=False,initial=initial)
 
 def get_selected_option_ids(cleaned_data):
     """Dai dati del form OrderLineForm ricava gli id delle opzioni scelte."""

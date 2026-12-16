@@ -23,6 +23,15 @@ class ArticleType(models.TextChoices):
     OTHER = 'OTHER', 'Altro'
 
 
+class Characteristic(models.TextChoices):
+    COLOR = 'COLOR', 'Colore'
+    MATERIAL = 'MATERIAL', 'Materiale'
+    FINISH = 'FINISH', 'Finitura'
+    DIMENSIONS = 'DIMENSIONS', 'Dimensioni'
+    SHAPE = 'SHAPE', 'Forma'
+    HANDLES = 'HANDLES', 'Maniglie'
+
+
 class Manufacturer(models.Model):
     name = models.CharField(max_length=200, unique=True)
     phone_number = models.CharField(max_length=20)
@@ -33,7 +42,7 @@ class Manufacturer(models.Model):
 
 
 class Option(models.Model):
-    characteristic = models.CharField(max_length=100)
+    characteristic = models.CharField(max_length=20, choices=Characteristic.choices)
     value = models.CharField(max_length=100)
 
     class Meta:
@@ -45,7 +54,7 @@ class Option(models.Model):
         ]
 
     def __str__(self):
-        return f'{self.characteristic}: {self.value}'
+        return f'{self.get_characteristic_display()}: {self.value}'
 
 
 class Article(models.Model):

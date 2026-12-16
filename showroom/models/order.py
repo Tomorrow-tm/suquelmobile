@@ -38,7 +38,7 @@ def validate_options(article, options):
     for option in options:
         if option.characteristic in characteristics:
             raise ValidationError(
-                f'Puoi scegliere una sola opzione per la caratteristica "{option.characteristic}".'
+                f'Puoi scegliere una sola opzione per la caratteristica "{option.get_characteristic_display()}".'
             )
         characteristics.add(option.characteristic)
         try:
