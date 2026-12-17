@@ -11,7 +11,7 @@
 <table border="1" cellpadding="6">
     <tr>
         <th>Articolo</th><th>Opzioni</th><th>Quantità</th><th>Prezzo unitario</th><th>Subtotale</th>
-        {% if not order.is_draft %}<th>Disponibili</th><th>Da ordinare</th><th>Stato</th><th>Arrivo previsto</th>{% endif %}
+        {% if order.status == 'CONFIRMED' or order.status == 'COMPLETED' %}<th>Disponibili</th><th>Da ordinare</th><th>Stato</th><th>Arrivo previsto</th>{% endif %}
         {% if order.is_draft %}<th></th>{% endif %}
     </tr>
     {% for line in lines %}
@@ -21,7 +21,7 @@
         <td>{{ line.quantity }}</td>
         <td>{{ line.get_unit_price }} €</td>
         <td>{{ line.get_subtotal }} €</td>
-        {% if not order.is_draft %}
+        {% if order.status == 'CONFIRMED' or order.status == 'COMPLETED' %}
         <td>{{ line.available_quantity }}</td>
         <td>{{ line.get_to_order_quantity }}</td>
         <td>{{ line.get_status_display }}</td>
