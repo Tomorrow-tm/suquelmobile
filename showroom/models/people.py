@@ -28,16 +28,16 @@ class EmployeeManager(BaseUserManager):
 
 
 class Employee(AbstractBaseUser, PermissionsMixin):
-    first_name = models.CharField(max_length=100)
-    last_name = models.CharField(max_length=100)
-    email = models.EmailField(unique=True)
-    role = models.CharField(
-        max_length=20,
-        choices=EmployeeRole.choices,
-        default=EmployeeRole.STANDARD,
-    )
-    is_active = models.BooleanField(default=True)
+    first_name = models.CharField('Nome', max_length=100)
+    last_name = models.CharField('Cognome', max_length=100)
+    email = models.EmailField('E-mail', unique=True)
+    role = models.CharField('Ruolo', max_length=20, choices=EmployeeRole.choices, default=EmployeeRole.STANDARD)
+    is_active = models.BooleanField('Attivo', default=True)
     is_staff = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = 'dipendente'
+        verbose_name_plural = 'dipendenti'
 
     objects = EmployeeManager()
 

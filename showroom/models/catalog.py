@@ -33,19 +33,25 @@ class Characteristic(models.TextChoices):
 
 
 class Manufacturer(models.Model):
-    name = models.CharField(max_length=200, unique=True)
-    phone_number = models.CharField(max_length=20)
-    email = models.EmailField()
+    name = models.CharField('Denominazione', max_length=200, unique=True)
+    phone_number = models.CharField('Telefono', max_length=20)
+    email = models.EmailField('E-mail')
+
+    class Meta:
+        verbose_name = 'produttore'
+        verbose_name_plural = 'produttori'
 
     def __str__(self):
         return self.name
 
 
 class Option(models.Model):
-    characteristic = models.CharField(max_length=20, choices=Characteristic.choices)
-    value = models.CharField(max_length=100)
+    characteristic = models.CharField('Caratteristica', max_length=20, choices=Characteristic.choices)
+    value = models.CharField('Valore', max_length=100)
 
     class Meta:
+        verbose_name = 'opzione'
+        verbose_name_plural = 'opzioni'
         constraints = [
             models.UniqueConstraint(
                 fields=['characteristic', 'value'],
@@ -59,21 +65,23 @@ class Option(models.Model):
 
 class Article(models.Model):
     manufacturer = models.ForeignKey(
-        Manufacturer, on_delete=models.PROTECT, related_name='articles'
-    )
-    name = models.CharField(max_length=200)
-    room = models.CharField(max_length=20, choices=Room.choices)
-    type = models.CharField(max_length=20, choices=ArticleType.choices)
-    dimensions = models.CharField(max_length=100)
-    material = models.CharField(max_length=100)
-    color = models.CharField(max_length=100)
-    finish = models.CharField(max_length=100)
-    base_price = models.DecimalField(max_digits=10, decimal_places=2)
-    stock = models.PositiveIntegerField(default=0)
-    reorder_threshold = models.PositiveIntegerField(default=0)
-    is_active = models.BooleanField(default=True)
+        Manufacturer, on_delete=models.PROTECT, related_name='articles',
+        verbose_name='Produttore')
+    name = models.CharField('Nome commerciale', max_length=200)
+    room = models.CharField('Ambiente', max_length=20, choices=Room.choices)
+    type = models.CharField('Tipologia', max_length=20, choices=ArticleType.choices)
+    dimensions = models.CharField('Dimensioni', max_length=100)
+    material = models.CharField('Materiale', max_length=100)
+    color = models.CharField('Colore', max_length=100)
+    finish = models.CharField('Finitura', max_length=100)
+    base_price = models.DecimalField('Prezzo base', max_digits=10, decimal_places=2)
+    stock = models.PositiveIntegerField('Giacenza', default=0)
+    reorder_threshold = models.PositiveIntegerField('Soglia di riordino', default=0)
+    is_active = models.BooleanField('In vendita', default=True)
 
     class Meta:
+        verbose_name = 'articolo'
+        verbose_name_plural = 'articoli'
         constraints = [
             models.UniqueConstraint(
                 fields=['manufacturer', 'name'],
@@ -125,15 +133,17 @@ class Article(models.Model):
 
 class Compatibility(models.Model):
     article = models.ForeignKey(
-        Article, on_delete=models.CASCADE, related_name='compatibilities'
-    )
+        Article, on_delete=models.CASCADE, related_name='compatibilities',
+        verbose_name='Articolo')
     option = models.ForeignKey(
-        Option, on_delete=models.PROTECT, related_name='compatibilities'
-    )
-    surcharge = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
-    is_available = models.BooleanField(default=True)
+        Option, on_delete=models.PROTECT, related_name='compatibilities',
+        verbose_name='Opzione')
+    surcharge = models.DecimalField('Sovrapprezzo', max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    is_available = models.BooleanField('Disponibile', default=True)
 
     class Meta:
+        verbose_name = 'compatibilità'
+        verbose_name_plural = 'compatibilità'
         constraints = [
             models.UniqueConstraint(
                 fields=['article', 'option'],
