@@ -1,31 +1,21 @@
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.urls import reverse
 from showroom.forms import LineSelectionForm, SupplyForm
 from showroom.services import procurement
-from .mixins import ServiceFormView
+from .order import OrderDetailServiceFormView
 
 
-class OrderLinesFormView(LoginRequiredMixin, ServiceFormView):
+class OrderLinesFormView(OrderDetailServiceFormView):
     """Base per i moduli con righe di un ordine da selezionare."""
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs['lines'] = self.get_lines()
         return kwargs
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['order_id'] = self.kwargs['order_id']
-        return context
-
-    def get_success_url(self):
-        return reverse('order_detail', args=[self.kwargs['order_id']])
-
 
 class RequestSupplyView(OrderLinesFormView):
     """RF22 Richiedi approvvigionamento al produttore."""
-    template_name = 'showroom/supply_form.html'
     form_class = SupplyForm
-    success_message = 'Approvvigionamento registrato.'
+    panel_name = 'supply'
+    panel_form_name = 'supply_form'
 
     def get_lines(self):
         return procurement.get_lines_to_order(self.kwargs['order_id'])
@@ -39,9 +29,9 @@ class RequestSupplyView(OrderLinesFormView):
 
 class RegisterArrivalView(OrderLinesFormView):
     """RF23 Registra arrivo merce."""
-    template_name = 'showroom/arrival_form.html'
     form_class = LineSelectionForm
-    success_message = 'Arrivo merce registrato.'
+    panel_name = 'arrival'
+    panel_form_name = 'arrival_form'
 
     def get_lines(self):
         return procurement.get_ordered_lines(self.kwargs['order_id'])

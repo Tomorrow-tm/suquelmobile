@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
-from showroom.models import Article, Compatibility, Manufacturer, Option
+from django.db.models import Q
+from showroom.models import Article, ArticleType, Compatibility, Manufacturer, Option, Room
 from .common import save_validated
 
 
@@ -61,6 +62,30 @@ def filter_articles(manufacturer_id=None, room=None, article_type=None):
     if article_type:
         articles = articles.filter(type=article_type)
     return articles
+
+
+def search_articles(text, articles=None):
+    """Cerca ogni parola nei dati descrittivi e nelle etichette del catalogo."""
+    articles = articles if articles is not None else get_catalog()
+    for word in (text or '').split():
+        query = (
+            Q(name__icontains=word)
+            | Q(manufacturer__name__icontains=word)
+            | Q(dimensions__icontains=word)
+            | Q(material__icontains=word)
+            | Q(color__icontains=word)
+            | Q(finish__icontains=word)
+            | Q(room__icontains=word)
+            | Q(type__icontains=word)
+        )
+        for value, label in Room.choices:
+            if word.casefold() in label.casefold():
+                query |= Q(room=value)
+        for value, label in ArticleType.choices:
+            if word.casefold() in label.casefold():
+                query |= Q(type=value)
+        articles = articles.filter(query)
+    return articles.order_by('name')
 
 
 def get_article(article_id):

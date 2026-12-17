@@ -4,13 +4,9 @@ from django.urls import path
 from django.views.generic import TemplateView
 from showroom.views import catalog, customer, order, procurement, shipment, stock
 from showroom.views.auth import EmployeeLoginView
-from showroom.views.home import HomeView
 
 urlpatterns = [
-    path('', login_required(TemplateView.as_view(
-        template_name='showroom/mockups/catalog.html',
-    )), name='home'),
-    path('dashboard/', HomeView.as_view(), name='dashboard'),
+    path('', catalog.CatalogView.as_view(), name='home'),
     path('mockups/', login_required(TemplateView.as_view(
         template_name='showroom/mockups/catalog.html',
     )), name='mockup_home'),
@@ -40,6 +36,7 @@ urlpatterns = [
 
     path('customers/<int:customer_id>/orders/', order.CustomerOrdersView.as_view(), name='customer_orders'),
     path('customers/<int:customer_id>/orders/new/', order.CreateOrderView.as_view(), name='create_order'),
+    path('orders/', order.OrderListView.as_view(), name='order_list'),
     path('orders/<int:order_id>/', order.OrderDetailView.as_view(), name='order_detail'),
     path('orders/<int:order_id>/lines/choose/', order.ChooseArticleView.as_view(), name='choose_article'),
     path('orders/<int:order_id>/lines/add/<int:article_id>/', order.AddOrderLineView.as_view(), name='add_order_line'),
@@ -55,6 +52,5 @@ urlpatterns = [
     path('orders/<int:order_id>/shipment/plan/', shipment.PlanShipmentView.as_view(), name='plan_shipment'),
     path('orders/<int:order_id>/shipment/transit/', shipment.StartTransitView.as_view(), name='start_transit'),
     path('orders/<int:order_id>/shipment/deliver/', shipment.DeliverShipmentView.as_view(), name='deliver_shipment'),
-    path('stock/low/', stock.LowStockView.as_view(), name='low_stock'),
-    path('stock/<int:article_id>/update/', stock.UpdateStockView.as_view(), name='update_stock'),
+    path('stock/<int:article_id>/receive/', stock.ReceiveStockView.as_view(), name='receive_stock'),
 ]

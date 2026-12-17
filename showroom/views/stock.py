@@ -1,37 +1,34 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.urls import reverse_lazy
-from django.views.generic import TemplateView
-from showroom.forms import StockForm
+from django.urls import reverse
+from urllib.parse import urlencode
+from showroom.forms import StockReceiptForm
 from showroom.services import catalog, stock
+from showroom.views.catalog import get_catalog_context
 from .mixins import ServiceFormView
 
 
-class LowStockView(LoginRequiredMixin, TemplateView):
-    """RF28 Visualizza articoli sottoscorta."""
-    template_name = 'showroom/low_stock.html'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['articles'] = stock.get_low_stock_articles()
-        return context
-
-
-class UpdateStockView(LoginRequiredMixin, ServiceFormView):
-    """RF27 Aggiorna giacenza."""
-    template_name = 'showroom/form.html'
-    form_class = StockForm
-    success_url = reverse_lazy('low_stock')
-    success_message = 'Giacenza aggiornata.'
-
-    def get_initial(self):
-        return {'quantity': catalog.get_article(self.kwargs['article_id']).stock}
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        article = catalog.get_article(self.kwargs['article_id'])
-        context['title'] = f'Aggiorna giacenza: {article.name} (soglia {article.reorder_threshold})'
-        context['cancel_url'] = reverse_lazy('catalog')
-        return context
+class ReceiveStockView(LoginRequiredMixin, ServiceFormView):
+    """Registra le unità ricevute per un articolo sottoscorta."""
+    template_name = 'showroom/catalog.html'
+    form_class = StockReceiptForm
 
     def call_service(self, data):
-        stock.update_stock(self.kwargs['article_id'], data['quantity'])
+        stock.receive_stock(self.kwargs['article_id'], data['quantity'])
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        receipt_form = context['form']
+        context.update(get_catalog_context(self.request, self.request.POST))
+        context['stock_receipt_form'] = receipt_form
+        context['receipt_article_id'] = self.kwargs['article_id']
+        return context
+
+    def get_success_url(self):
+        keys = ('ordine', 'q', 'manufacturer', 'room', 'article_type', 'understock')
+        query = {
+            key: self.request.POST.get(key)
+            for key in keys
+            if self.request.POST.get(key)
+        }
+        query['understock'] = 'on'
+        return f"{reverse('catalog')}?{urlencode(query)}"

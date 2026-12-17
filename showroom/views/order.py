@@ -6,12 +6,54 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
 from django.views.generic import TemplateView
-from showroom.forms import OrderLineForm, PaymentForm, get_selected_option_ids
+from showroom.forms import (
+    DeliverForm, LineSelectionForm, OrderLineForm, PaymentForm, ShipmentPlanForm,
+    SupplyForm, get_selected_option_ids,
+)
 from showroom.models import Customer, OrderLine, Shipment
-from showroom.services import catalog
+from showroom.services import catalog, procurement
 from showroom.services import order as order_service
 from .catalog import CatalogView
 from .mixins import ServiceFormView
+
+
+def _order_detail_context(order_id):
+    order = order_service.get_order(order_id)
+    lines = order.lines.select_related('article').prefetch_related('options')
+    return {
+        'order': order,
+        'lines': lines,
+        'payments': order.payments.order_by('paid_at', 'id'),
+        'shipment': Shipment.objects.filter(order=order).first(),
+        'total': order.get_total(),
+        'paid': order.get_paid_amount(),
+        'residual': order.get_residual(),
+        'supply_form': SupplyForm(lines=procurement.get_lines_to_order(order.id)),
+        'arrival_form': LineSelectionForm(lines=procurement.get_ordered_lines(order.id)),
+        'shipment_plan_form': ShipmentPlanForm(),
+        'deliver_form': DeliverForm(),
+        'payment_form': PaymentForm(initial={'amount': order.get_residual()}),
+    }
+
+
+class OrderDetailServiceFormView(LoginRequiredMixin, ServiceFormView):
+    """Gestisce i form del dettaglio senza navigare verso una pagina separata."""
+    template_name = 'showroom/order_detail.html'
+    http_method_names = ['get', 'post']
+    panel_name = ''
+    panel_form_name = ''
+
+    def get(self, request, *args, **kwargs):
+        return redirect('order_detail', order_id=self.kwargs['order_id'])
+
+    def form_invalid(self, form):
+        context = _order_detail_context(self.kwargs['order_id'])
+        context[self.panel_form_name] = form
+        context['open_panel'] = self.panel_name
+        return self.render_to_response(context)
+
+    def get_success_url(self):
+        return reverse('order_detail', args=[self.kwargs['order_id']])
 
 
 class CustomerOrdersView(LoginRequiredMixin, TemplateView):
@@ -26,13 +68,22 @@ class CustomerOrdersView(LoginRequiredMixin, TemplateView):
         return context
 
 
+class OrderListView(LoginRequiredMixin, TemplateView):
+    """Mostra gli ordini di tutti i clienti."""
+    template_name = 'showroom/orders.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['orders'] = order_service.get_orders()
+        return context
+
+
 class CreateOrderView(LoginRequiredMixin, View):
     """RF14 Crea ordine (pulsante POST)."""
     http_method_names = ['post']
 
     def post(self, request, customer_id):
         order = order_service.create_order(customer_id)
-        messages.success(request, 'Ordine creato in bozza.')
         return redirect('order_detail', order_id=order.id)
 
 
@@ -42,16 +93,7 @@ class OrderDetailView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        order = order_service.get_order(kwargs['order_id'])
-        context.update(
-            order=order,
-            lines=order.lines.select_related('article').prefetch_related('options'),
-            payments=order.payments.order_by('paid_at', 'id'),
-            shipment=Shipment.objects.filter(order=order).first(),
-            total=order.get_total(),
-            paid=order.get_paid_amount(),
-            residual=order.get_residual(),
-        )
+        context.update(_order_detail_context(kwargs['order_id']))
         return context
 
 
@@ -64,9 +106,8 @@ class ChooseArticleView(CatalogView):
 
 class AddOrderLineView(LoginRequiredMixin, ServiceFormView):
     """RF15 Aggiungi articolo all'ordine + RF16 Personalizza articolo."""
-    template_name = 'showroom/form.html'
+    template_name = 'showroom/article_detail.html'
     form_class = OrderLineForm
-    success_message = 'Riga aggiunta.'
 
     def get_article(self):
         return catalog.get_article(self.kwargs['article_id'])
@@ -78,8 +119,19 @@ class AddOrderLineView(LoginRequiredMixin, ServiceFormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = f'Aggiungi all\'ordine: {self.get_article().name}'
-        context['cancel_url'] = reverse('order_detail', args=[self.kwargs['order_id']])
+        article = self.get_article()
+        compatibilities = article.compatibilities.select_related('option').order_by(
+            'option__characteristic', 'option__value'
+        )
+        if not self.request.user.is_administrator():
+            compatibilities = compatibilities.filter(is_available=True)
+        context.update(
+            article=article,
+            compatibilities=compatibilities,
+            order_id=self.kwargs['order_id'],
+            option_groups=context['form'].option_groups,
+            is_edit=False,
+        )
         return context
 
     def call_service(self, data):
@@ -94,9 +146,8 @@ class AddOrderLineView(LoginRequiredMixin, ServiceFormView):
 
 class EditOrderLineView(LoginRequiredMixin, ServiceFormView):
     """RF17 Modifica quantità e/o opzioni di una riga."""
-    template_name = 'showroom/form.html'
+    template_name = 'showroom/article_detail.html'
     form_class = OrderLineForm
-    success_message = 'Riga aggiornata.'
 
     def get_line(self):
         return get_object_or_404(
@@ -116,8 +167,20 @@ class EditOrderLineView(LoginRequiredMixin, ServiceFormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = f'Modifica riga: {self.get_line().article.name}'
-        context['cancel_url'] = reverse('order_detail', args=[self.kwargs['order_id']])
+        line = self.get_line()
+        article = line.article
+        compatibilities = article.compatibilities.select_related('option').order_by(
+            'option__characteristic', 'option__value'
+        )
+        if not self.request.user.is_administrator():
+            compatibilities = compatibilities.filter(is_available=True)
+        context.update(
+            article=article,
+            compatibilities=compatibilities,
+            order_id=self.kwargs['order_id'],
+            option_groups=context['form'].option_groups,
+            is_edit=True,
+        )
         return context
 
     def call_service(self, data):
@@ -138,7 +201,6 @@ class EditOrderLineView(LoginRequiredMixin, ServiceFormView):
 class OrderActionView(LoginRequiredMixin, View):
     """Base per le azioni che cambiano un ordine. Le figlie scrivono solo run()."""
     http_method_names = ['post']
-    success_message = ''
 
     def run(self, order_id, **kwargs):
         raise NotImplementedError
@@ -148,14 +210,11 @@ class OrderActionView(LoginRequiredMixin, View):
             self.run(order_id, **kwargs)
         except ValidationError as error:
             messages.error(request, error.messages[0])
-        else:
-            messages.success(request, self.success_message)
         return redirect('order_detail', order_id=order_id)
 
 
 class RemoveOrderLineView(OrderActionView):
     """RF17 Rimuovi riga."""
-    success_message = 'Riga rimossa.'
 
     def run(self, order_id, line_id):
         order_service.remove_line(order_id, line_id)
@@ -163,7 +222,6 @@ class RemoveOrderLineView(OrderActionView):
 
 class ConfirmOrderView(OrderActionView):
     """RF18 Conferma ordine."""
-    success_message = 'Ordine confermato.'
 
     def run(self, order_id):
         order_service.confirm_order(order_id)
@@ -171,7 +229,6 @@ class ConfirmOrderView(OrderActionView):
 
 class CancelOrderView(OrderActionView):
     """RF19 Annulla ordine."""
-    success_message = 'Ordine annullato.'
 
     def run(self, order_id):
         order_service.cancel_order(order_id)
@@ -179,27 +236,16 @@ class CancelOrderView(OrderActionView):
 
 class CompleteOrderView(OrderActionView):
     """RF20 Completa ordine."""
-    success_message = 'Ordine completato.'
 
     def run(self, order_id):
         order_service.complete_order(order_id)
 
 
-class RegisterPaymentView(LoginRequiredMixin, ServiceFormView):
+class RegisterPaymentView(OrderDetailServiceFormView):
     """RF26 Registra pagamento. Mostra anche totale, pagato e residuo."""
-    template_name = 'showroom/form.html'
     form_class = PaymentForm
-    success_message = 'Pagamento registrato.'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        order = order_service.get_order(self.kwargs['order_id'])
-        context['title'] = (f'Registra pagamento - ordine {order.id} 'f'(totale {order.get_total()} €, 'f'pagato {order.get_paid_amount()} €, 'f'residuo {order.get_residual()} €)')
-        context['cancel_url'] = self.get_success_url()
-        return context
+    panel_name = 'payment'
+    panel_form_name = 'payment_form'
 
     def call_service(self, data):
         order_service.register_payment(self.kwargs['order_id'], data['amount'], data['method'])
-
-    def get_success_url(self):
-        return reverse('order_detail', args=[self.kwargs['order_id']])

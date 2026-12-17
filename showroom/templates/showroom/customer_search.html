@@ -1,26 +1,66 @@
 {% extends 'showroom/base.html' %}
+{% block title %}Clienti{% endblock %}
 {% block content %}
-<h1>Cerca cliente</h1>
-<form method="get">
-    {{ form.as_p }}
-    <input type="hidden" name="next" value="{{ next_url }}">
-    <button type="submit">Cerca</button>
-</form>
-<p><a href="{% url 'register_customer' %}">Registra nuovo cliente</a></p>
+<div class="page-heading list-heading customer-heading">
+    <div><h1>Clienti</h1></div>
+    <details class="add-panel" id="customer-panel" {% if is_register_page %}open{% endif %}>
+        <summary class="btn btn-dark">+ Registra cliente</summary>
+        <form class="add-form demo-customer-form" method="post" action="{% url 'register_customer' %}" data-customer-form>
+            {% csrf_token %}
+            <input type="hidden" name="return_text" value="{{ search_form.text.value|default_if_none:'' }}">
+            <input type="hidden" name="return_next" value="{{ next_url }}">
+            <h2>Nuovo cliente</h2>
+            {% include 'showroom/partials/customer_form_fields.html' with customer_form=customer_form customer_is_company=customer_is_company %}
+            <button class="btn btn-dark mt-3" type="submit">Salva cliente</button>
+        </form>
+    </details>
+</div>
 
-{% if results is not None %}
-<table border="1" cellpadding="6">
-    <tr><th>Nome / denominazione</th><th>C.F. / P.IVA</th><th>Tipo</th><th></th></tr>
-    {% for c in results %}
-    <tr>
-        <td>{{ c.get_display_name }}</td>
-        <td>{{ c.get_fiscal_code }}</td>
-        <td>{{ c.get_type_display }}</td>
-        <td><a href="{% url next_url c.id %}">{{ action_label }}</a></td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="4">Nessun cliente trovato.</td></tr>
-    {% endfor %}
-</table>
+{% if not is_register_page %}
+<div class="list-summary customer-list-toolbar">
+    <span><strong>{{ results|length }}</strong> clienti</span>
+    <form class="catalog-search input-group customer-search-form" method="get" role="search">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        <span class="input-group-text" aria-hidden="true">⌕</span>
+        <label class="visually-hidden" for="customer-search">Cerca un cliente</label>
+        <input class="form-control" id="customer-search" type="search" name="text" value="{{ search_form.text.value|default_if_none:'' }}" placeholder="Cerca un cliente">
+        <button class="visually-hidden" type="submit">Cerca</button>
+    </form>
+</div>
+{% if search_form.non_field_errors %}<div class="alert alert-danger py-2">{{ search_form.non_field_errors }}</div>{% endif %}
+{% for error in search_form.text.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+
+<div class="table-card customer-table-card">
+    <div class="table-responsive customer-table-responsive">
+        <table class="table align-middle data-table">
+            <thead><tr><th>Cliente</th><th>Codice fiscale / P. IVA</th><th>Tipologia</th><th class="text-end">Azioni</th></tr></thead>
+            <tbody>
+                {% for customer in results %}
+                <tr>
+                    <td><strong>{{ customer.get_display_name }}</strong></td>
+                    <td>{{ customer.get_fiscal_code|default:'—' }}</td>
+                    <td><span class="type-pill">{{ customer.get_type_display }}</span></td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer_orders' customer.id %}">Ordini</a>
+                        <details class="add-panel customer-edit-dropdown" {% if editing_customer and editing_customer.id == customer.id %}open{% endif %}>
+                            <summary class="btn btn-sm btn-outline-secondary">Modifica</summary>
+                            <form class="add-form customer-edit-form" method="post" action="{% url 'edit_customer' customer.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="return_text" value="{{ search_form.text.value|default_if_none:'' }}">
+                                <input type="hidden" name="return_next" value="{{ next_url }}">
+                                <h2>{{ customer.get_display_name }}</h2>
+                                {% include 'showroom/partials/customer_form_fields.html' with customer_form=customer.edit_form customer_is_company=customer.edit_is_company %}
+                                <button class="btn btn-dark mt-3" type="submit">Salva modifiche</button>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td class="text-center py-4" colspan="4">Nessun cliente trovato.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endif %}
 {% endblock %}

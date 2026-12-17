@@ -1,36 +1,98 @@
 {% extends 'showroom/base.html' %}
+{% block title %}{{ article.name }}{% endblock %}
 {% block content %}
-<h1>{{ article.name }}</h1>
-{% if not article.is_active %}<p class="error">Articolo ritirato dal catalogo.</p>{% endif %}
+<nav class="breadcrumb-line" aria-label="Percorso">
+    <a href="{% url 'catalog' %}">Catalogo</a><span aria-hidden="true">/</span><span>{{ article.name }}</span>
+</nav>
 
-<ul>
-    <li>Produttore: {{ article.manufacturer.name }}</li>
-    <li>Ambiente: {{ article.get_room_display }}</li>
-    <li>Tipologia: {{ article.get_type_display }}</li>
-    <li>Dimensioni: {{ article.dimensions }}</li>
-    <li>Materiale: {{ article.material }}</li>
-    <li>Colore: {{ article.color }}</li>
-    <li>Finitura: {{ article.finish }}</li>
-    <li>Prezzo base: {{ article.base_price }} €</li>
-    <li>Giacenza: {{ article.stock }} (soglia di riordino: {{ article.reorder_threshold }})</li>
-    <li><a href="{% url 'update_stock' article.id %}">Aggiorna giacenza</a></li>
-</ul>
+<section class="article-layout">
+    <div class="article-photo-frame">
+        <div class="photo-placeholder article-photo-placeholder" role="img" aria-label="Immagine di {{ article.name }} non disponibile"></div>
+    </div>
+    <div class="article-copy">
+        <p class="eyebrow">{{ article.get_room_display }} <span class="eyebrow-divider">/</span> {{ article.manufacturer.name }}</p>
+        <h1>{{ article.name }}</h1>
+        {% if not article.is_active %}<p class="alert alert-warning py-2 mt-3">Articolo ritirato dal catalogo.</p>{% endif %}
+        <div class="article-price-stock">
+            <p class="article-price">€ {% if form %}<span id="order-line-unit-price">{{ article.base_price|floatformat:2 }}</span>{% else %}{{ article.base_price|floatformat:2 }}{% endif %}</p>
+        </div>
+        <hr class="soft-rule">
+        <dl class="spec-list">
+            <div><dt>Tipologia</dt><dd>{{ article.get_type_display }}</dd></div>
+            <div><dt>Dimensioni</dt><dd data-spec-characteristic="dimensions" data-spec-default="{{ article.dimensions }}">{{ article.dimensions }}</dd></div>
+            <div><dt>Materiale</dt><dd data-spec-characteristic="material" data-spec-default="{{ article.material }}">{{ article.material }}</dd></div>
+            <div><dt>Colore</dt><dd data-spec-characteristic="color" data-spec-default="{{ article.color }}">{{ article.color }}</dd></div>
+            <div><dt>Finitura</dt><dd data-spec-characteristic="finish" data-spec-default="{{ article.finish }}">{{ article.finish }}</dd></div>
+            {% if form %}
+            {% for group in option_groups %}
+            {% if group.key != 'dimensions' and group.key != 'material' and group.key != 'color' and group.key != 'finish' %}
+            <div><dt>{{ group.label }}</dt><dd data-spec-characteristic="{{ group.key }}" data-spec-default="—">—</dd></div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+            <div><dt>Giacenza</dt><dd>{{ article.stock }} pz</dd></div>
+        </dl>
 
-<h2>Personalizzazioni</h2>
-{% if compatibilities %}
-<table border="1" cellpadding="6">
-    <tr><th>Caratteristica</th><th>Opzione</th><th>Sovrapprezzo</th></tr>
-    {% for comp in compatibilities %}
-    <tr>
-        <td>{{ comp.option.get_characteristic_display }}</td>
-        <td>{{ comp.option.value }}</td>
-        <td>{{ comp.surcharge }} €</td>
-    </tr>
-    {% endfor %}
-</table>
-{% else %}
-<p>L'articolo non è personalizzabile.</p>
-{% endif %}
-
-<p><a href="{% url 'catalog' %}">Torna al catalogo</a></p>
+        <hr class="soft-rule">
+        {% if form %}
+        {% if order_id %}{% if is_edit %}<form method="post" data-order-line-form data-base-price="{{ article.base_price|floatformat:'2u' }}">{% else %}<form method="post" action="{% url 'add_order_line' order_id article.id %}" data-order-line-form data-base-price="{{ article.base_price|floatformat:'2u' }}">{% endif %}{% else %}<div data-order-line-form data-base-price="{{ article.base_price|floatformat:'2u' }}">{% endif %}
+            {% if order_id %}
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ form.quantity.id_for_label }}">{{ form.quantity.label }}</label>
+                <input class="form-control quantity-input" type="number" id="{{ form.quantity.id_for_label }}" name="{{ form.quantity.html_name }}" min="1" value="{{ form.quantity.value|default_if_none:'1' }}" required>
+                {% for error in form.quantity.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            {% endif %}
+            {% if option_groups %}<div class="article-options">
+                {% for group in option_groups %}
+                <fieldset class="color-option-group">
+                    <legend class="form-label">{{ group.label }}</legend>
+                    <div class="color-choice-list">
+                        {% for choice in group.choices %}
+                        <input class="btn-check" type="checkbox" name="{{ group.name }}" id="{{ group.name }}-{{ forloop.counter }}" value="{{ choice.value }}" data-option-choice data-option-group="{{ group.key }}" data-option-value="{{ choice.option_value }}" data-option-surcharge="{{ choice.surcharge|floatformat:'2u' }}" {% if choice.value == group.selected_value %}checked{% endif %}>
+                        <label class="color-choice {% if not choice.available %}opacity-50{% endif %}" for="{{ group.name }}-{{ forloop.counter }}">
+                            {% if group.is_color %}<span class="color-swatch" data-option-swatch="{{ choice.option_value }}" aria-hidden="true"></span>{% endif %}
+                            <span class="color-choice-copy">
+                                <strong>{{ choice.option_value }}</strong>
+                                <small>{% if choice.surcharge %}+ € {{ choice.surcharge|floatformat:2 }}{% else %}Incluso{% endif %}</small>
+                                {% if not choice.available %}<small>Non disponibile</small>{% endif %}
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% for error in group.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </fieldset>
+                {% endfor %}
+            </div>{% else %}<p class="empty-state">Nessuna opzione di personalizzazione disponibile.</p>{% endif %}
+            {% if order_id %}<p class="article-surcharge-summary">Prezzo unitario <strong>€ <span id="order-line-unit-price-summary">{{ article.base_price|floatformat:2 }}</span></strong></p>{% endif %}
+        {% if order_id %}<div class="article-actions"><button class="btn btn-dark flex-grow-1" type="submit">{% if is_edit %}Salva modifiche{% else %}Aggiungi all’ordine{% endif %}</button></div></form>{% else %}</div>{% endif %}
+        {% elif compatibilities %}
+        {% regroup compatibilities by option.characteristic as option_groups %}
+        <div class="d-flex flex-column gap-3">
+            {% for option_group in option_groups %}
+            <fieldset class="color-option-group">
+                <legend class="form-label">{{ option_group.list.0.option.get_characteristic_display }}</legend>
+                <div class="color-choice-list">
+                    {% for compatibility in option_group.list %}
+                    <div class="color-choice {% if not compatibility.is_available %}opacity-50{% endif %}" style="cursor: default">
+                        {% if option_group.grouper == 'COLOR' %}<span class="color-swatch" data-option-swatch="{{ compatibility.option.value }}" aria-hidden="true"></span>{% endif %}
+                        <span class="color-choice-copy">
+                            <strong>{{ compatibility.option.value }}</strong>
+                            <small>{% if compatibility.surcharge %}+ € {{ compatibility.surcharge|floatformat:2 }}{% else %}Incluso{% endif %}</small>
+                            {% if request.user.is_administrator and not compatibility.is_available %}<small>Non disponibile</small>{% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-state">Nessuna opzione di personalizzazione disponibile.</p>
+        {% endif %}
+        {% if order_id %}<a class="text-link d-inline-block mt-4" href="{% url 'order_detail' order_id %}">← Torna all’ordine</a>{% else %}<a class="text-link d-inline-block mt-4" href="{% url 'catalog' %}">← Torna al catalogo</a>{% endif %}
+    </div>
+</section>
 {% endblock %}

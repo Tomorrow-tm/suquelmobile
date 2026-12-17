@@ -1,0 +1,12 @@
+{% if field.field.widget.input_type == 'checkbox' %}
+<fieldset class="mb-3">
+    <legend class="form-label">{{ field.label }}</legend>
+    {{ field }}
+</fieldset>
+{% else %}
+<div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+</div>
+{% endif %}
+{% for error in field.errors %}<div class="invalid-feedback d-block mb-2">{{ error }}</div>{% endfor %}

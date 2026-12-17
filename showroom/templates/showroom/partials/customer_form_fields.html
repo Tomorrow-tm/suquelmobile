@@ -1,0 +1,51 @@
+{% if customer_form.non_field_errors %}<div class="alert alert-danger py-2">{{ customer_form.non_field_errors }}</div>{% endif %}
+<div class="row g-2">
+    {% if customer_form.customer_type %}
+    <div class="col-12">
+        <label class="form-label" for="{{ customer_form.customer_type.id_for_label }}">{{ customer_form.customer_type.label }}</label>
+        <select class="form-select {% if customer_form.customer_type.errors %}is-invalid{% endif %}" id="{{ customer_form.customer_type.id_for_label }}" name="{{ customer_form.customer_type.html_name }}" data-customer-type required>
+            {% for value, label in customer_form.customer_type.field.choices %}<option value="{{ value }}" {% if customer_form.customer_type.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        {% for error in customer_form.customer_type.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="col-12 row g-2 m-0 p-0" data-customer-fields="private" {% if customer_is_company %}hidden{% endif %}>
+        <div class="col-6">
+            <label class="form-label" for="{{ customer_form.first_name.id_for_label }}">{{ customer_form.first_name.label }}</label>
+            <input class="form-control {% if customer_form.first_name.errors %}is-invalid{% endif %}" id="{{ customer_form.first_name.id_for_label }}" name="{{ customer_form.first_name.html_name }}" value="{{ customer_form.first_name.value|default_if_none:'' }}" maxlength="100">
+            {% for error in customer_form.first_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-6">
+            <label class="form-label" for="{{ customer_form.last_name.id_for_label }}">{{ customer_form.last_name.label }}</label>
+            <input class="form-control {% if customer_form.last_name.errors %}is-invalid{% endif %}" id="{{ customer_form.last_name.id_for_label }}" name="{{ customer_form.last_name.html_name }}" value="{{ customer_form.last_name.value|default_if_none:'' }}" maxlength="100">
+            {% for error in customer_form.last_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="{{ customer_form.tax_code.id_for_label }}">{{ customer_form.tax_code.label }}</label>
+            <input class="form-control {% if customer_form.tax_code.errors %}is-invalid{% endif %}" id="{{ customer_form.tax_code.id_for_label }}" name="{{ customer_form.tax_code.html_name }}" value="{{ customer_form.tax_code.value|default_if_none:'' }}" maxlength="16">
+            {% for error in customer_form.tax_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+    </div>
+    <div class="col-12 row g-2 m-0 p-0" data-customer-fields="company" {% if not customer_is_company %}hidden{% endif %}>
+        <div class="col-8">
+            <label class="form-label" for="{{ customer_form.company_name.id_for_label }}">{{ customer_form.company_name.label }}</label>
+            <input class="form-control {% if customer_form.company_name.errors %}is-invalid{% endif %}" id="{{ customer_form.company_name.id_for_label }}" name="{{ customer_form.company_name.html_name }}" value="{{ customer_form.company_name.value|default_if_none:'' }}" maxlength="200">
+            {% for error in customer_form.company_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-4">
+            <label class="form-label" for="{{ customer_form.vat_number.id_for_label }}">{{ customer_form.vat_number.label }}</label>
+            <input class="form-control {% if customer_form.vat_number.errors %}is-invalid{% endif %}" id="{{ customer_form.vat_number.id_for_label }}" name="{{ customer_form.vat_number.html_name }}" value="{{ customer_form.vat_number.value|default_if_none:'' }}" maxlength="11">
+            {% for error in customer_form.vat_number.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+    </div>
+    <div class="col-7">
+        <label class="form-label" for="{{ customer_form.email.id_for_label }}">{{ customer_form.email.label }}</label>
+        <input class="form-control {% if customer_form.email.errors %}is-invalid{% endif %}" id="{{ customer_form.email.id_for_label }}" name="{{ customer_form.email.html_name }}" type="email" value="{{ customer_form.email.value|default_if_none:'' }}" required>
+        {% for error in customer_form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-5">
+        <label class="form-label" for="{{ customer_form.phone_number.id_for_label }}">{{ customer_form.phone_number.label }}</label>
+        <input class="form-control {% if customer_form.phone_number.errors %}is-invalid{% endif %}" id="{{ customer_form.phone_number.id_for_label }}" name="{{ customer_form.phone_number.html_name }}" type="tel" value="{{ customer_form.phone_number.value|default_if_none:'' }}" maxlength="20" required>
+        {% for error in customer_form.phone_number.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+</div>

@@ -1,33 +1,45 @@
-<!DOCTYPE html>
+{% load static %}
+<!doctype html>
 <html lang="it">
 <head>
     <meta charset="utf-8">
-    <title>SuQuelMobile</title>
-    <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; }
-        nav { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
-        .success { color: green; }
-        .error, .errorlist { color: red; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f3ef">
+    <title>{% block title %}Gestionale{% endblock %} | SuQuelMobile</title>
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/mockups.css' %}?v=20">
+    {% block extra_head %}{% endblock %}
 </head>
-<body>
-    <nav>
-        <a href="{% url 'home' %}">Home</a>
-        {% if user.is_authenticated %}
-            <a href="{% url 'catalog' %}">Catalogo</a>
-            <a href="{% url 'customer_search' %}">Clienti</a>
-            <a href="{% url 'customer_search' %}?next=customer_orders">Ordini</a>
-            <a href="{% url 'low_stock' %}">Sottoscorta</a>
-            <span>{{ user.get_full_name }}</span>
-            <form method="post" action="{% url 'logout' %}">
-                {% csrf_token %}
-                <button type="submit">Esci</button>
-            </form>
+<body class="app-shell">
+    <header class="app-header">
+        <nav class="navbar navbar-expand app-nav" aria-label="Navigazione principale">
+            <div class="container-fluid nav-content">
+                <div class="navbar-nav flex-row nav-links">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'catalog' or request.resolver_match.url_name == 'article_detail' or request.resolver_match.url_name == 'choose_article' or request.resolver_match.url_name == 'add_order_line' or request.resolver_match.url_name == 'edit_order_line' %}active{% endif %}" href="{% url 'catalog' %}">Catalogo</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'customer_search' or request.resolver_match.url_name == 'register_customer' or request.resolver_match.url_name == 'edit_customer' %}active{% endif %}" href="{% url 'customer_search' %}">Clienti</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'order_list' or request.resolver_match.url_name == 'customer_orders' or request.resolver_match.url_name == 'order_detail' or request.resolver_match.url_name == 'register_payment' or request.resolver_match.url_name == 'request_supply' or request.resolver_match.url_name == 'register_arrival' or request.resolver_match.url_name == 'plan_shipment' or request.resolver_match.url_name == 'deliver_shipment' %}active{% endif %}" href="{% url 'order_list' %}">Ordini</a>
+                </div>
+                <div class="nav-account">
+                    <span class="employee-chip"><span class="employee-dot"></span>{{ request.user.email }}</span>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-logout" type="submit">Esci</button>
+                    </form>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container-fluid page-container">
+        {% if messages %}
+        <div class="messages-stack" aria-live="polite">
+            {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %} py-2" role="status">{{ message }}</div>
+            {% endfor %}
+        </div>
         {% endif %}
-    </nav>
-    {% for message in messages %}
-        <p class="{{ message.tags }}">{{ message }}</p>
-    {% endfor %}
-    {% block content %}{% endblock %}
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{% static 'js/app.js' %}?v=6" defer></script>
 </body>
 </html>

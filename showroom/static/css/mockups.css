@@ -108,8 +108,8 @@ body.app-shell { background: var(--canvas); color: var(--ink); font-family: Aria
 .article-surcharge-summary strong { color: var(--olive-dark); font-weight: 600; }
 .article-actions { display: flex; gap: 10px; margin-top: 18px; }
 .quantity-input { max-width: 74px; text-align: center; border-color: #dcdcd5; }
-.article-actions .btn, .checkout-form .btn-dark, .order-summary .btn { background: var(--olive); border-color: var(--olive); }
-.article-actions .btn:hover, .checkout-form .btn-dark:hover, .order-summary .btn:hover { background: var(--olive-dark); border-color: var(--olive-dark); }
+.article-actions .btn, .checkout-form .btn-dark, .order-summary .btn-dark { background: var(--olive); border-color: var(--olive); }
+.article-actions .btn:hover, .checkout-form .btn-dark:hover, .order-summary .btn-dark:hover { background: var(--olive-dark); border-color: var(--olive-dark); }
 .article-note { margin: 12px 0; color: #8c8e86; font-size: 10px; }
 .compact-heading { padding-top: 42px; align-items: center; }
 .compact-heading h1 { font-size: 34px; }
@@ -204,8 +204,41 @@ body.app-shell { background: var(--canvas); color: var(--ink); font-family: Aria
 .add-panel summary::-webkit-details-marker { display: none; }
 .add-form { position: absolute; z-index: 20; right: 0; top: calc(100% + 10px); width: 440px; padding: 20px; border: 1px solid var(--line); border-radius: 7px; background: white; box-shadow: 0 14px 34px rgba(30,32,28,.14); }
 .add-form h2 { margin: 0 0 15px; font: 500 19px Georgia, serif; }
+.form-page-card { max-width: 720px; margin: 0 auto 34px; padding: 24px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+.bootstrap-form input:not([type="checkbox"]):not([type="radio"]), .bootstrap-form select, .bootstrap-form textarea { display: block; width: 100%; min-height: 39px; padding: 8px 12px; border: 1px solid #deded7; border-radius: 5px; background-color: white; color: var(--ink); font: inherit; font-size: 13px; }
+.bootstrap-form input:focus, .bootstrap-form select:focus, .bootstrap-form textarea:focus { border-color: #9aa58d; outline: 0; box-shadow: 0 0 0 .2rem rgba(89,102,79,.16); }
+.bootstrap-form .has-field-errors input, .bootstrap-form .has-field-errors select, .bootstrap-form .has-field-errors textarea { border-color: #dc3545; }
+.bootstrap-form input[type="checkbox"] { width: 1rem; height: 1rem; accent-color: var(--olive); }
+.bootstrap-form ul { margin: 0; padding: 0; list-style: none; }
+.bootstrap-form ul li { padding: 9px 11px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: #666961; font-size: 12px; }
+.bootstrap-form ul li + li { margin-top: 7px; }
+.bootstrap-form ul label { display: flex; align-items: flex-start; gap: 9px; margin: 0; cursor: pointer; }
+.customer-list-toolbar .catalog-search { flex: 0 1 310px; width: 310px; max-width: 100%; margin: 0 0 0 auto; }
+.customer-search-form { flex-wrap: nowrap; }
+.customer-heading { align-items: center; flex-wrap: wrap; }
+.customer-heading .add-panel .add-form { width: min(440px, calc(100vw - 32px)); }
+.table-card.customer-table-card { overflow: visible; }
+.table-responsive.customer-table-responsive { overflow: visible; }
+.customer-edit-dropdown { display: inline-block; vertical-align: middle; }
+.customer-edit-dropdown[open] { z-index: 30; }
+.customer-edit-dropdown .add-form { width: min(440px, calc(100vw - 32px)); max-height: min(78vh, 700px); overflow-y: auto; }
+.data-table .customer-edit-form .btn-dark { background: var(--olive); border-color: var(--olive); color: white; }
+.data-table .customer-edit-form .btn-dark:hover { background: var(--olive-dark); border-color: var(--olive-dark); }
+.product-card-title-row .product-receipt-form { flex: 0 1 190px; width: 190px; max-width: 100%; margin: 0; padding: 0; border: 0; background: transparent; }
+.stock-receipt-form .input-group { flex-wrap: nowrap; }
+.stock-receipt-form .input-group .form-control { flex: 0 1 78px; }
+.stock-receipt-form .input-group .btn { flex: 1 1 auto; }
 .order-action-dropdown { margin-top: 8px; }
-.order-action-menu { width: min(320px, calc(100vw - 32px)); max-height: min(78vh, 620px); overflow-y: auto; padding: 16px; }
+.order-action-menu { width: min(380px, calc(100vw - 32px)); max-height: min(78vh, 620px); overflow-y: auto; padding: 16px; color: #555850; font-size: 12px; line-height: 1.4; }
+.order-action-menu h2 { margin-bottom: 12px; font-size: 16px; }
+.order-action-menu .form-label, .order-action-menu legend.form-label { color: #5f625b; font-size: 11px; font-weight: 600; line-height: 1.4; }
+.order-action-menu fieldset { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+.order-action-menu legend.form-label { float: none; width: auto; margin-bottom: 6px; padding: 0; }
+.order-action-menu #id_lines > div, .order-action-menu #id_lines > ul > li { padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+.order-action-menu #id_lines > div + div, .order-action-menu #id_lines > ul > li + li { margin-top: 5px; }
+.order-action-menu #id_lines label { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: #666961; font-size: 10px; line-height: 1.3; cursor: pointer; }
+.order-action-menu #id_lines input[type="checkbox"] { flex: 0 0 14px; width: 14px; height: 14px; margin: 1px 0 0; }
+.order-summary .btn-dark, .order-summary .btn-dark:hover, .order-summary .btn-dark:focus { color: #fff; }
 .order-payment-history:not(:empty) { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .order-payment-entry + .order-payment-entry { margin-top: 5px; }
 .add-panel .article-details-popover { width: 280px; }
@@ -287,5 +320,12 @@ body.app-shell { background: var(--canvas); color: var(--ink); font-family: Aria
     .cart-layout, .checkout-layout { grid-template-columns: 1fr; }
     .order-summary { max-width: none; }
     .list-summary-caption { display: none; }
+    .customer-list-toolbar { flex-wrap: wrap; }
+    .customer-list-toolbar .catalog-search { flex: 1 1 100%; width: 100%; margin: 0; }
+    .customer-heading { align-items: flex-start; }
+    .customer-heading .add-panel .add-form { width: min(440px, 86vw); }
+    .table-responsive.customer-table-responsive { overflow: visible; }
+    .customer-edit-dropdown .add-form { position: fixed; top: 88px; right: 16px; left: 16px; width: auto; max-width: none; max-height: calc(100vh - 104px); }
+    .product-card-title-row .product-receipt-form { flex-basis: 100%; width: 100%; }
     .add-form { width: min(440px, 80vw); }
 }

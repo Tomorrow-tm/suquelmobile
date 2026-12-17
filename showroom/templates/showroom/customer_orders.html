@@ -1,26 +1,46 @@
 {% extends 'showroom/base.html' %}
+{% block title %}Ordini cliente{% endblock %}
 {% block content %}
-<h1>Ordini di {{ customer.get_display_name }}</h1>
+<div class="page-heading list-heading">
+    <div>
+        <p class="eyebrow">{{ customer.get_display_name }}</p>
+        <h1>Ordini</h1>
+    </div>
+    <form method="post" action="{% url 'create_order' customer.id %}">
+        {% csrf_token %}
+        <button class="btn btn-dark" type="submit">+ Nuovo ordine</button>
+    </form>
+</div>
 
-<form method="post" action="{% url 'create_order' customer.id %}">
-    {% csrf_token %}
-    <button type="submit">Crea nuovo ordine</button>
-</form>
+<div class="list-summary">
+    <span><strong>{{ orders|length }}</strong> ordini</span>
+    <a class="text-link ms-auto" href="{% url 'customer_search' %}?next=customer_orders">Cerca un altro cliente</a>
+</div>
 
-<table border="1" cellpadding="6">
-    <tr><th>N.</th><th>Data</th><th>Stato</th><th>Totale</th><th>Residuo da saldare</th><th></th></tr>
-    {% for o in orders %}
-    <tr>
-        <td>{{ o.id }}</td>
-        <td>{{ o.created_at }}</td>
-        <td>{{ o.get_status_display }}</td>
-        <td>{{ o.get_total }} €</td>
-        <td>{% if o.status == 'CONFIRMED' or o.status == 'COMPLETED' %}{{ o.get_residual }} €{% else %}-{% endif %}</td>
-        <td><a href="{% url 'order_detail' o.id %}">Apri</a></td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="6">Il cliente non ha ordini.</td></tr>
-    {% endfor %}
-</table>
-<p><a href="{% url 'customer_search' %}?next=customer_orders">Cerca un altro cliente</a></p>
+<div class="table-card">
+    <div class="table-responsive">
+        <table class="table align-middle data-table">
+            <thead><tr><th>Ordine</th><th>Data</th><th>Totale</th><th>Residuo</th><th>Stato</th><th class="text-end">Azioni</th></tr></thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td class="table-code">O-{{ order.id|stringformat:'04d' }}</td>
+                    <td>{{ order.created_at|date:'d/m/Y' }}</td>
+                    <td>€ {{ order.get_total|floatformat:2 }}</td>
+                    <td>{% if order.status == 'CONFIRMED' or order.status == 'COMPLETED' %}€ {{ order.get_residual|floatformat:2 }}{% else %}—{% endif %}</td>
+                    <td>
+                        {% if order.status == 'DRAFT' %}<span class="badge rounded-pill text-bg-secondary order-status">{{ order.get_status_display }}</span>
+                        {% elif order.status == 'CONFIRMED' %}<span class="badge rounded-pill text-bg-primary order-status">{{ order.get_status_display }}</span>
+                        {% elif order.status == 'COMPLETED' %}<span class="badge rounded-pill text-bg-success order-status">{{ order.get_status_display }}</span>
+                        {% else %}<span class="badge rounded-pill text-bg-secondary order-status">{{ order.get_status_display }}</span>{% endif %}
+                    </td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'order_detail' order.id %}">Dettaglio</a></td>
+                </tr>
+                {% empty %}
+                <tr><td class="text-center py-4" colspan="6">Il cliente non ha ordini.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}

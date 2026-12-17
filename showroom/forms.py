@@ -14,12 +14,19 @@ class ArticleFilterForm(forms.Form):
     manufacturer = forms.ModelChoiceField(
         label='Produttore', queryset=Manufacturer.objects.order_by('name'),
         required=False, empty_label='Tutti',
+        widget=forms.Select(attrs={'class': 'form-select form-select-sm'}),
     )
     room = forms.ChoiceField(
-        label='Ambiente', required=False, choices=[('', 'Tutti')] + list(Room.choices)
+        label='Ambiente', required=False, choices=[('', 'Tutti')] + list(Room.choices),
+        widget=forms.Select(attrs={'class': 'form-select form-select-sm'}),
     )
     article_type = forms.ChoiceField(
-        label='Tipologia', required=False, choices=[('', 'Tutte')] + list(ArticleType.choices)
+        label='Tipologia', required=False, choices=[('', 'Tutte')] + list(ArticleType.choices),
+        widget=forms.Select(attrs={'class': 'form-select form-select-sm'}),
+    )
+    understock = forms.BooleanField(
+        label='Articoli sottoscorta', required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
     )
 
 
@@ -55,11 +62,13 @@ class OrderLineForm(forms.Form):
     def __init__(self, *args, article, selected=(), **kwargs):
         super().__init__(*args, **kwargs)
         groups = {}
+        self.option_groups = []
         compatibilities = article.compatibilities.select_related('option').order_by('option__characteristic', 'option__value')
         for comp in compatibilities:
             groups.setdefault(comp.option.characteristic, []).append(comp)
         for index, (characteristic, comps) in enumerate(groups.items()):
             choices = [('', 'Nessuna (standard)')]
+            display_choices = []
             initial = ''
             for comp in comps:
                 if not comp.is_available and comp.option_id not in selected:
@@ -67,12 +76,36 @@ class OrderLineForm(forms.Form):
                 label = f'{comp.option.value} (+{comp.surcharge} €)'
                 if not comp.is_available:
                     label += ' (non disponibile)'
-                choices.append((str(comp.option_id), label))
+                option_id = str(comp.option_id)
+                choices.append((option_id, label))
+                display_choices.append({
+                    'value': option_id,
+                    'option_value': comp.option.value,
+                    'surcharge': comp.surcharge,
+                    'available': comp.is_available,
+                })
                 if comp.option_id in selected:
-                    initial = str(comp.option_id)
+                    initial = option_id
             if len(choices) == 1:
                 continue
-            self.fields[f'option_{index}'] = forms.ChoiceField(label=comps[0].option.get_characteristic_display(),choices=choices,required=False,initial=initial)
+            field_name = f'option_{index}'
+            self.fields[field_name] = forms.ChoiceField(
+                label=comps[0].option.get_characteristic_display(),
+                choices=choices, required=False, initial=initial,
+            )
+            bound_field = self[field_name]
+            self.option_groups.append({
+                'name': field_name,
+                'characteristic': characteristic,
+                'label': comps[0].option.get_characteristic_display(),
+                'key': str(characteristic).lower(),
+                'is_color': str(characteristic).lower() == 'color',
+                'choices': display_choices,
+                'selected_value': str(bound_field.value() or ''),
+                'errors': [],
+            })
+        for option_group in self.option_groups:
+            option_group['errors'] = self[option_group['name']].errors
 
 def get_selected_option_ids(cleaned_data):
     """Dai dati del form OrderLineForm ricava gli id delle opzioni scelte."""
@@ -84,31 +117,49 @@ def get_selected_option_ids(cleaned_data):
 
 class PaymentForm(forms.Form):
     amount = forms.DecimalField(
-        label='Importo', max_digits=10, decimal_places=2, min_value=Decimal('0.01')
+        label='Importo', max_digits=10, decimal_places=2, min_value=Decimal('0.01'),
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'min': '0.01', 'step': '0.01'}),
     )
-    method = forms.ChoiceField(label='Metodo di pagamento', choices=PaymentMethod.choices)
+    method = forms.ChoiceField(
+        label='Metodo di pagamento', choices=PaymentMethod.choices,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
 
 
 class ShipmentPlanForm(forms.Form):
-    street = forms.CharField(label='Via', max_length=200)
-    street_number = forms.CharField(label='Civico', max_length=10)
-    postal_code = forms.CharField(label='CAP', max_length=10)
-    city = forms.CharField(label='Città', max_length=100)
+    street = forms.CharField(
+        label='Via', max_length=200,
+        widget=forms.TextInput(attrs={'class': 'form-control'}),
+    )
+    street_number = forms.CharField(
+        label='Civico', max_length=10,
+        widget=forms.TextInput(attrs={'class': 'form-control'}),
+    )
+    postal_code = forms.CharField(
+        label='CAP', max_length=10,
+        widget=forms.TextInput(attrs={'class': 'form-control'}),
+    )
+    city = forms.CharField(
+        label='Città', max_length=100,
+        widget=forms.TextInput(attrs={'class': 'form-control'}),
+    )
     expected_date = forms.DateField(
-        label='Data prevista di consegna', widget=forms.DateInput(attrs={'type': 'date'})
+        label='Data prevista di consegna',
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
     )
 
 
 class DeliverForm(forms.Form):
     actual_date = forms.DateField(
-        label='Data effettiva di consegna', widget=forms.DateInput(attrs={'type': 'date'})
+        label='Data effettiva di consegna',
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
     )
 
 
 class LineSelectionForm(forms.Form):
     """Scelta di una o più righe di un ordine tramite caselle da spuntare."""
     lines = forms.ModelMultipleChoiceField(
-        label='Righe', queryset=None, widget=forms.CheckboxSelectMultiple
+        label='Righe', queryset=None, widget=forms.CheckboxSelectMultiple,
     )
 
     def __init__(self, *args, lines, **kwargs):
@@ -135,9 +186,13 @@ class LineSelectionForm(forms.Form):
 class SupplyForm(LineSelectionForm):
     expected_arrival_date = forms.DateField(
         label='Data di arrivo prevista (comunicata dal produttore)',
-        widget=forms.DateInput(attrs={'type': 'date'}),
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
     )
 
+    def get_line_label(self, line):
+        options = ', '.join(str(option) for option in line.options.all()) or 'Standard'
+        return f'{line.article.name} · {line.article.manufacturer.name} · {options}'
 
-class StockForm(forms.Form):
-    quantity = forms.IntegerField(label='Nuova giacenza', min_value=0)
+
+class StockReceiptForm(forms.Form):
+    quantity = forms.IntegerField(label='Unità ricevute', min_value=1)
