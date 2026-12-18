@@ -47,6 +47,8 @@ urlpatterns = [
     path('orders/<int:order_id>/complete/', order.CompleteOrderView.as_view(), name='complete_order'),
 
     path('orders/<int:order_id>/payments/new/', order.RegisterPaymentView.as_view(), name='register_payment'),
+    path('orders/<int:order_id>/delivery-preference/', shipment.SetDeliveryPreferenceView.as_view(), name='set_delivery_preference'),
+    path('orders/<int:order_id>/pickup/', shipment.RegisterStorePickupView.as_view(), name='register_store_pickup'),
     path('orders/<int:order_id>/supply/', procurement.RequestSupplyView.as_view(), name='request_supply'),
     path('orders/<int:order_id>/arrival/', procurement.RegisterArrivalView.as_view(), name='register_arrival'),
     path('orders/<int:order_id>/shipment/plan/', shipment.PlanShipmentView.as_view(), name='plan_shipment'),

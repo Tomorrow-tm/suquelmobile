@@ -1,4 +1,8 @@
 (() => {
+    document.querySelectorAll('[data-auto-submit-switch] input[type="checkbox"]').forEach((input) => {
+        input.addEventListener('change', () => input.form?.requestSubmit());
+    });
+
     document.addEventListener('toggle', (event) => {
         const openedPanel = event.target;
         if (!(openedPanel instanceof HTMLDetailsElement)

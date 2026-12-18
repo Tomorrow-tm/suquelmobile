@@ -49,7 +49,33 @@
 
     <aside class="order-summary">
         <p class="eyebrow">RIEPILOGO ORDINE</p>
-        <h2>O-{{ order.id|stringformat:'04d' }}</h2>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="mb-0">O-{{ order.id|stringformat:'04d' }}</h2>
+            {% if order.status == 'DRAFT' or order.status == 'CONFIRMED' %}
+            <form class="d-flex align-items-center gap-1 flex-shrink-0" method="post" action="{% url 'set_delivery_preference' order.id %}" data-auto-submit-switch>
+                {% csrf_token %}
+                <span class="small {% if not order.home_delivery_requested %}fw-semibold{% else %}text-body-secondary{% endif %}">negozio</span>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input m-0" type="checkbox" role="switch" id="home-delivery-{{ order.id }}" name="home_delivery_requested" aria-label="negozio o casa" {% if order.home_delivery_requested %}checked{% endif %} {% if shipment or order.pickup_date %}disabled{% endif %}>
+                </div>
+                <label class="small mb-0 {% if order.home_delivery_requested %}fw-semibold{% else %}text-body-secondary{% endif %}" for="home-delivery-{{ order.id }}">casa</label>
+            </form>
+            {% else %}
+            <span class="small fw-semibold">{% if order.home_delivery_requested %}casa{% else %}negozio{% endif %}</span>
+            {% endif %}
+        </div>
+        {% if order.status == 'CONFIRMED' and not order.home_delivery_requested and not shipment and not order.pickup_date %}
+        <form class="d-flex align-items-center gap-2 mb-3" method="post" action="{% url 'register_store_pickup' order.id %}">
+            {% csrf_token %}
+            <label class="visually-hidden" for="{{ pickup_form.pickup_date.id_for_label }}">{{ pickup_form.pickup_date.label }}</label>
+            {{ pickup_form.pickup_date }}
+            {% for error in pickup_form.pickup_date.errors %}<span class="small text-danger">{{ error }}</span>{% endfor %}
+            {% for error in pickup_form.non_field_errors %}<span class="small text-danger">{{ error }}</span>{% endfor %}
+            <button class="btn btn-sm btn-dark text-nowrap" type="submit">Registra ritiro</button>
+        </form>
+        {% elif order.pickup_date %}
+        <p class="small text-body-secondary">Ritirato il {{ order.pickup_date|date:'d/m/Y' }}</p>
+        {% endif %}
         <div class="summary-row order-state-row">
             <span>Stato</span>
             {% if order.status == 'DRAFT' %}<span class="badge rounded-pill text-bg-secondary order-status">{{ order.get_status_display }}</span>
@@ -62,7 +88,7 @@
         <div class="summary-row"><span>Pagato</span><span>€ {{ paid|floatformat:2 }}</span></div>
         <div class="summary-row"><span>Residuo</span><span>€ {{ residual|floatformat:2 }}</span></div>
         {% endif %}
-        <div class="summary-row"><span>Consegna</span><span class="order-delivery-summary">{% if shipment %}{{ shipment.get_status_display }}{% if shipment.status == 'DELIVERED' and shipment.actual_date %} · {{ shipment.actual_date|date:'d/m/Y' }}{% elif shipment.expected_date %} · {{ shipment.expected_date|date:'d/m/Y' }}{% endif %}{% else %}Da programmare{% endif %}</span></div>
+        <div class="summary-row"><span>Consegna</span><span class="order-delivery-summary">{% if shipment %}{{ shipment.get_status_display }}{% if shipment.status == 'DELIVERED' and shipment.actual_date %} · {{ shipment.actual_date|date:'d/m/Y' }}{% elif shipment.expected_date %} · {{ shipment.expected_date|date:'d/m/Y' }}{% endif %}{% elif order.home_delivery_requested %}A casa · Da programmare{% elif order.pickup_date %}Ritirato in negozio · {{ order.pickup_date|date:'d/m/Y' }}{% else %}Ritiro in negozio{% endif %}</span></div>
         {% if shipment %}<p class="summary-note">{{ shipment.street }} {{ shipment.street_number }}, {{ shipment.postal_code }} {{ shipment.city }}</p>{% endif %}
         <hr>
         <div class="summary-total"><span>Totale ordine</span><strong>€ {{ total|floatformat:2 }}</strong></div>
@@ -103,7 +129,7 @@
             </form>
         </details>
 
-        {% if not shipment %}
+        {% if not shipment and order.home_delivery_requested %}
         <details class="add-panel order-action-dropdown" {% if open_panel == 'shipment' %}open{% endif %}>
             <summary class="btn btn-dark w-100">Registra spedizione</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'plan_shipment' order.id %}">

@@ -85,7 +85,6 @@
                             <strong class="product-price">€ {{ article.base_price|floatformat:2 }}</strong>
                             {% endif %}
                         </div>
-                        {% if order_id %}<a class="btn btn-dark btn-sm align-self-start mt-3" href="{% url 'article_detail' article.id %}?ordine={{ order_id }}">Scegli opzioni</a>{% else %}{% endif %}
                     </div>
                 </article>
             </div>

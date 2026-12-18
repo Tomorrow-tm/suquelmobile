@@ -52,6 +52,12 @@ def validate_options(article, options):
 class Order(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name='orders')
     created_at = models.DateField(auto_now_add=True)
+    home_delivery_requested = models.BooleanField(
+        default=False, verbose_name='Consegna a domicilio richiesta'
+    )
+    pickup_date = models.DateField(
+        null=True, blank=True, verbose_name='Data di ritiro in negozio'
+    )
     status = models.CharField(
         max_length=20, choices=OrderStatus.choices, default=OrderStatus.DRAFT
     )
@@ -207,6 +213,10 @@ class Order(models.Model):
 
     def plan_shipment(self, street, street_number, postal_code, city, expected_date):
         self._require_confirmed()
+        if not self.home_delivery_requested:
+            raise ValidationError('La spedizione può essere pianificata solo su richiesta di consegna a casa.')
+        if self.pickup_date is not None:
+            raise ValidationError('Il ritiro in negozio è già stato registrato per questo ordine.')
         if Shipment.objects.filter(order=self).exists():
             raise ValidationError('L\'ordine ha già una spedizione.')
         if self.get_lines_to_order().exists():
@@ -232,8 +242,13 @@ class Order(models.Model):
         if self.get_residual() != 0:
             errors.append('Il pagamento non è stato saldato.')
         shipment = Shipment.objects.filter(order=self).first()
-        if shipment is not None and not shipment.is_delivered():
-            errors.append('La spedizione non è stata consegnata.')
+        if self.home_delivery_requested:
+            if shipment is None:
+                errors.append('La spedizione richiesta non è stata pianificata.')
+            elif not shipment.is_delivered():
+                errors.append('La spedizione non è stata consegnata.')
+        elif self.pickup_date is None:
+            errors.append('Il ritiro in negozio non è stato registrato.')
         return errors
 
     def can_be_completed(self):

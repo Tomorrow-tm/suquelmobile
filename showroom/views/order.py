@@ -7,8 +7,8 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import TemplateView
 from showroom.forms import (
-    DeliverForm, LineSelectionForm, OrderLineForm, PaymentForm, ShipmentPlanForm,
-    SupplyForm, get_selected_option_ids,
+    DeliverForm, LineSelectionForm, OrderLineForm, PaymentForm, PickupDateForm,
+    ShipmentPlanForm, SupplyForm, get_selected_option_ids,
 )
 from showroom.models import Customer, OrderLine, Shipment
 from showroom.services import catalog, procurement
@@ -31,6 +31,7 @@ def _order_detail_context(order_id):
         'supply_form': SupplyForm(lines=procurement.get_lines_to_order(order.id)),
         'arrival_form': LineSelectionForm(lines=procurement.get_ordered_lines(order.id)),
         'shipment_plan_form': ShipmentPlanForm(),
+        'pickup_form': PickupDateForm(),
         'deliver_form': DeliverForm(),
         'payment_form': PaymentForm(initial={'amount': order.get_residual()}),
     }
