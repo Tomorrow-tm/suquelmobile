@@ -11,3 +11,4 @@ def get_low_stock_articles():
 def update_stock(article_id, quantity):
     article = get_object_or_404(Article, pk=article_id, is_active=True)
     article.set_stock(quantity)
+    return article

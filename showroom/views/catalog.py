@@ -4,7 +4,7 @@ from showroom.forms import ArticleFilterForm, OrderLineForm, StockForm
 from showroom.services import catalog, stock
 
 
-def get_catalog_context(params, order_id=None):
+def get_catalog_context(params, order_id=None, *, stock_article_id=None, stock_form=None):
     form = ArticleFilterForm(params or None)
     understock = False
     if form.is_valid():
@@ -19,9 +19,11 @@ def get_catalog_context(params, order_id=None):
             # Il secondo queryset mantiene l'ordinamento per produttore e nome.
             articles = articles & stock.get_low_stock_articles()
             for article in articles:
-                article.stock_form = StockForm(
-                    initial={'quantity': article.stock}, auto_id=f'stock-{article.pk}-%s',
+                article.stock_form = (
+                    stock_form if article.pk == stock_article_id
+                    else StockForm(initial={'quantity': article.stock})
                 )
+                article.stock_form.auto_id = f'stock-{article.pk}-%s'
     else:
         articles = catalog.get_catalog()
     if order_id is None:

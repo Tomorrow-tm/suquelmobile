@@ -370,25 +370,30 @@ class OrderTestCase(DatiDiProva):
         url = reverse('edit_order_line', args=[order.id, line.id])
 
         response = self.client.get(url)
-        self.assertContains(response, 'Rosso (+50.00 €) (non disponibile)')
-        self.assertEqual(
-            response.context['form'].fields['option_0'].initial,
-            str(self.red.id)
+        self.assertContains(
+            response,
+            '<strong>Rosso</strong><small>+ € 50,00</small><small>Non disponibile</small>',
+            html=True,
         )
+        self.assertEqual(response.context['form']['option_0'].value(), str(self.red.id))
 
-        self.client.post(url, {
+        response = self.client.post(url, {
             'quantity': 2,
             'option_0': str(self.red.id)
         })
+        self.assertFormError(
+            response.context['form'], None, f'L\'opzione "{self.red}" non è disponibile.',
+        )
 
         line.refresh_from_db()
         self.assertEqual(line.quantity, 1)
         self.assertIn(self.red, line.options.all())
 
-        self.client.post(url, {
+        response = self.client.post(url, {
             'quantity': 2,
             'option_0': str(self.blue.id)
         })
+        self.assertRedirects(response, reverse('order_detail', args=[order.id]))
 
         line.refresh_from_db()
         self.assertEqual(line.quantity, 2)
@@ -422,14 +427,20 @@ class OrderTestCase(DatiDiProva):
         order = self.new_order()
         order.add_line(self.article, 1, [])
         order.confirm()
-        order.add_payment(Decimal('200.00'), PaymentMethod.CASH)
-        employee = Employee.objects.create_user(email='test@test.it', password='Segreta12345',first_name='Mario', last_name='Rossi')
+        employee = Employee.objects.create_user(
+            email='test@test.it', first_name='Mario', last_name='Rossi',
+        )
         self.client.force_login(employee)
         url = reverse('register_payment', args=[order.id])
-        response = self.client.get(url)
-        self.assertContains(response, 'totale 500.00')
-        self.assertContains(response, 'pagato 200.00')
-        self.assertContains(response, 'residuo 300.00')
+        detail_url = reverse('order_detail', args=[order.id])
+        self.assertRedirects(self.client.get(url), detail_url, fetch_redirect_response=False)
+
+        response = self.client.post(url, {'amount': '200.00', 'method': PaymentMethod.CASH}, follow=True)
+        self.assertRedirects(response, detail_url)
+        self.assertContains(response, '<span>Totale ordine</span><strong>€ 500,00</strong>', html=True)
+        self.assertContains(response, '<span>Pagato</span><span>€ 200,00</span>', html=True)
+        self.assertContains(response, '<span>Residuo</span><span>€ 300,00</span>', html=True)
+        self.assertEqual(response.context['payment_form']['amount'].value(), Decimal('300.00'))
 
     def test_supply_manufacturers(self):
         other_manufacturer = Manufacturer.objects.create(
@@ -692,23 +703,44 @@ class CatalogAndStockViewTestCase(DatiDiProva):
         self.assertEqual(response.wsgi_request.GET.dict(), {k: str(v) for k, v in params.items()})
         self.assertContains(response, 'Nessun articolo sottoscorta')
 
-    def test_stock_can_be_lowered_or_cleared_from_article(self):
-        detail = reverse('article_detail', args=[self.article.pk])
-        self.assertContains(self.client.get(detail), self.update_url)
-        self.assertEqual(self.client.get(self.update_url).context['form']['quantity'].value(), 2)
+    def test_stock_form_only_in_filtered_catalog(self):
+        stock.update_stock(self.article.pk, 0)
+        detail = self.client.get(reverse('article_detail', args=[self.article.pk]))
+        self.assertContains(detail, 'Giacenza')
+        self.assertNotContains(detail, 'Soglia di riordino')
+        self.assertNotContains(detail, 'Aggiorna giacenza')
+        self.assertNotContains(detail, self.update_url)
+        self.assertNotContains(self.client.get(reverse('catalog')), self.update_url)
+        self.assertEqual(self.client.get(self.update_url).status_code, 405)
+
+    def test_stock_can_be_lowered_or_cleared_from_filtered_catalog(self):
+        self.article.reorder_threshold = 3
+        self.article.save()
+        url = reverse('catalog', query={'understock': 'on'})
+        article = self.client.get(url).context['articles'][0]
+        self.assertEqual(article.stock_form['quantity'].value(), 2)
         for quantity in (1, 0):
-            self.assertRedirects(self.client.post(self.update_url, {'quantity': quantity}), detail)
+            self.assertRedirects(self.client.post(self.update_url, {'quantity': quantity}), url)
             self.article.refresh_from_db()
             self.assertEqual(self.article.stock, quantity)
 
     def test_invalid_stock_or_withdrawn_article_cannot_be_saved(self):
+        self.article.reorder_threshold = 3
+        self.article.save()
+        params = {'room': 'LIVING_ROOM', 'ordine': self.new_order().pk}
         for quantity in ('', '-1', '1.5'):
-            response = self.client.post(self.update_url, {'quantity': quantity})
-            self.assertIn('quantity', response.context['form'].errors)
+            response = self.client.post(self.update_url, {**params, 'quantity': quantity})
+            self.assertTemplateUsed(response, 'showroom/catalog.html')
+            self.assertContains(response, 'name="room" value="LIVING_ROOM"')
+            self.assertEqual(response.context['order_id'], params['ordine'])
+            self.assertContains(response, f'id="stock-{self.article.pk}-quantity"')
+            article = response.context['articles'][0]
+            self.assertIn('quantity', article.stock_form.errors)
+            self.assertContains(response, article.stock_form.errors['quantity'][0])
         self.article.refresh_from_db()
         self.assertEqual(self.article.stock, 2)
         self.article.withdraw()
-        self.assertEqual(self.client.post(self.update_url, {'quantity': 1}).status_code, 404)
+        self.assertEqual(self.client.post(self.update_url, {**params, 'quantity': 1}).status_code, 404)
 
     def test_orders_menu_opens_customer_search_and_history(self):
         order = self.new_order()
