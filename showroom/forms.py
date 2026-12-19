@@ -1,6 +1,5 @@
 from decimal import Decimal
 from django import forms
-from django.utils import timezone
 from showroom.models import ArticleType, CustomerType, Manufacturer, PaymentMethod, Room
 
 
@@ -150,18 +149,6 @@ class ShipmentPlanForm(forms.Form):
     )
 
 
-class PickupDateForm(forms.Form):
-    pickup_date = forms.DateField(
-        label='Data di ritiro',
-        initial=timezone.localdate,
-        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control form-control-sm'}),
-    )
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['pickup_date'].widget.attrs['max'] = timezone.localdate().isoformat()
-
-
 class DeliverForm(forms.Form):
     actual_date = forms.DateField(
         label='Data effettiva di consegna',
@@ -207,5 +194,10 @@ class SupplyForm(LineSelectionForm):
         return f'{line.article.name} · {line.article.manufacturer.name} · {options}'
 
 
-class StockReceiptForm(forms.Form):
-    quantity = forms.IntegerField(label='Unità ricevute', min_value=1)
+class StockForm(forms.Form):
+    quantity = forms.IntegerField(
+        label='Nuova giacenza totale', min_value=0, max_value=2_147_483_647,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control', 'step': 1, 'inputmode': 'numeric',
+        }),
+    )

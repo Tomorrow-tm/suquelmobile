@@ -10,7 +10,6 @@
     };
 
     const cards = [...document.querySelectorAll('.product-card-wrap')];
-    const search = document.querySelector('#catalog-search');
     const kind = document.querySelector('#catalog-kind');
     const lowStockFilter = document.querySelector('#catalog-low-stock');
     const filters = [...document.querySelectorAll('.catalog-filter')];
@@ -25,20 +24,21 @@
         if (!slot || !article || !stockFormTemplate) return;
 
         slot.append(stockFormTemplate.content.cloneNode(true));
-        const form = slot.querySelector('[data-stock-arrival]');
+        const form = slot.querySelector('[data-stock-update]');
         const input = form.elements.quantity;
         const articleName = card.querySelector('.card-title')?.textContent.trim() || 'Articolo';
-        input.setAttribute('aria-label', `Nuovi pezzi arrivati per ${articleName}`);
+        input.id = `stock-${slug}-quantity`;
+        form.querySelector('label').htmlFor = input.id;
+        input.value = article.stock;
         form.addEventListener('submit', (event) => {
             event.preventDefault();
-            const quantity = Number.parseInt(input.value, 10);
-            if (!Number.isInteger(quantity) || quantity < 1) return;
+            const quantity = input.valueAsNumber;
+            if (!Number.isInteger(quantity) || quantity < 0) return;
 
-            article.stock += quantity;
+            article.stock = quantity;
             const remainsUnderstock = article.stock < article.reorderThreshold;
             stockFeedback.textContent = `Demo: giacenza di ${articleName} aggiornata a ${article.stock} pz.${remainsUnderstock ? '' : ' Articolo rimosso dal filtro Sottoscorta.'}`;
             stockFeedback.classList.remove('d-none');
-            form.reset();
             filterCatalog();
         });
     });
@@ -46,7 +46,6 @@
     function filterCatalog() {
         if (!cards.length) return;
         const selectedCategories = filters.filter((item) => item.checked).map((item) => item.value);
-        const term = (search?.value || '').trim().toLocaleLowerCase('it');
         const showUnderstockOnly = Boolean(lowStockFilter?.checked);
         let visible = 0;
         cards.forEach((card) => {
@@ -54,8 +53,7 @@
             const isUnderstock = Boolean(article && article.stock < article.reorderThreshold);
             const matchesCategory = !selectedCategories.length || selectedCategories.includes(card.dataset.category);
             const matchesKind = !kind?.value || kind.value === card.dataset.kind;
-            const matchesSearch = !term || card.dataset.search.includes(term);
-            const show = matchesCategory && matchesKind && matchesSearch && (!showUnderstockOnly || isUnderstock);
+            const show = matchesCategory && matchesKind && (!showUnderstockOnly || isUnderstock);
             card.classList.toggle('d-none', !show);
             card.querySelector('.product-price')?.classList.toggle('d-none', showUnderstockOnly && isUnderstock);
             const stockSlot = card.querySelector('[data-stock-receipt-slot]');
@@ -76,11 +74,9 @@
     filters.forEach((item) => item.addEventListener('change', filterCatalog));
     kind?.addEventListener('change', filterCatalog);
     lowStockFilter?.addEventListener('change', filterCatalog);
-    search?.addEventListener('input', filterCatalog);
     document.querySelector('#filter-reset')?.addEventListener('click', () => {
         filters.forEach((item) => { item.checked = false; });
         if (kind) kind.value = '';
-        if (search) search.value = '';
         if (lowStockFilter) lowStockFilter.checked = false;
         filterCatalog();
     });

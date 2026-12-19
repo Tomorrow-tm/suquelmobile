@@ -31,7 +31,13 @@
             {% endfor %}
             {% endif %}
             <div><dt>Giacenza</dt><dd>{{ article.stock }} pz</dd></div>
+            {% if article.is_active and not order_id %}
+            <div><dt>Soglia di riordino</dt><dd>{{ article.reorder_threshold }} pz</dd></div>
+            {% endif %}
         </dl>
+        {% if article.is_active and not order_id %}
+        <a class="btn btn-sm btn-outline-secondary mt-2" href="{% url 'update_stock' article.id %}">Aggiorna giacenza</a>
+        {% endif %}
 
         <hr class="soft-rule">
         {% if form %}

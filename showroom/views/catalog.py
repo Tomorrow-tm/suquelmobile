@@ -1,13 +1,12 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import TemplateView
-from showroom.forms import ArticleFilterForm, OrderLineForm
+from showroom.forms import ArticleFilterForm, OrderLineForm, StockForm
 from showroom.services import catalog, stock
 
 
-def get_catalog_context(request, params=None):
-    params = request.GET if params is None else params
+def get_catalog_context(params, order_id=None):
     form = ArticleFilterForm(params or None)
-    articles = catalog.get_catalog()
+    understock = False
     if form.is_valid():
         data = form.cleaned_data
         manufacturer = data['manufacturer']
@@ -15,28 +14,34 @@ def get_catalog_context(request, params=None):
             manufacturer.id if manufacturer else None,
             data['room'], data['article_type'],
         )
-        if data['understock']:
-            articles = stock.get_low_stock_articles(articles)
-    search_query = params.get('q', '').strip()
-    if search_query:
-        articles = catalog.search_articles(search_query, articles)
-    order_id = params.get('ordine', '')
+        understock = data['understock']
+        if understock:
+            # Il secondo queryset mantiene l'ordinamento per produttore e nome.
+            articles = articles & stock.get_low_stock_articles()
+            for article in articles:
+                article.stock_form = StockForm(
+                    initial={'quantity': article.stock}, auto_id=f'stock-{article.pk}-%s',
+                )
+    else:
+        articles = catalog.get_catalog()
+    if order_id is None:
+        value = params.get('ordine', '')
+        order_id = int(value) if value.isdecimal() else None
     return {
         'form': form,
         'articles': articles,
-        'search_query': search_query,
-        'understock': bool(form.is_valid() and form.cleaned_data['understock']),
-        'order_id': int(order_id) if order_id.isdigit() else None,
+        'understock': understock,
+        'order_id': order_id,
     }
 
 
 class CatalogView(LoginRequiredMixin, TemplateView):
-    """RF11 Visualizza catalogo + RF12 Filtra articoli."""
+    """RF11, RF12 e RF28. Il catalogo serve anche per scegliere le righe d'ordine."""
     template_name = 'showroom/catalog.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(get_catalog_context(self.request))
+        context.update(get_catalog_context(self.request.GET, kwargs.get('order_id')))
         return context
 
 

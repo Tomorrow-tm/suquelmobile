@@ -31,11 +31,6 @@ def get_customer_orders(customer_id):
     return Order.objects.filter(customer_id=customer_id).order_by('-created_at', '-id')
 
 
-def get_orders():
-    """Elenco globale degli ordini, dal più recente al meno recente."""
-    return Order.objects.select_related('customer').order_by('-created_at', '-id')
-
-
 @transaction.atomic
 def add_line(order_id, article_id, quantity, option_ids):
     order = get_locked_order(order_id)

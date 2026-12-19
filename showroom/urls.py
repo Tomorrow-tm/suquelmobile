@@ -36,9 +36,8 @@ urlpatterns = [
 
     path('customers/<int:customer_id>/orders/', order.CustomerOrdersView.as_view(), name='customer_orders'),
     path('customers/<int:customer_id>/orders/new/', order.CreateOrderView.as_view(), name='create_order'),
-    path('orders/', order.OrderListView.as_view(), name='order_list'),
     path('orders/<int:order_id>/', order.OrderDetailView.as_view(), name='order_detail'),
-    path('orders/<int:order_id>/lines/choose/', order.ChooseArticleView.as_view(), name='choose_article'),
+    path('orders/<int:order_id>/lines/choose/', catalog.CatalogView.as_view(), name='choose_article'),
     path('orders/<int:order_id>/lines/add/<int:article_id>/', order.AddOrderLineView.as_view(), name='add_order_line'),
     path('orders/<int:order_id>/lines/<int:line_id>/edit/', order.EditOrderLineView.as_view(), name='edit_order_line'),
     path('orders/<int:order_id>/lines/<int:line_id>/remove/', order.RemoveOrderLineView.as_view(), name='remove_order_line'),
@@ -48,11 +47,10 @@ urlpatterns = [
 
     path('orders/<int:order_id>/payments/new/', order.RegisterPaymentView.as_view(), name='register_payment'),
     path('orders/<int:order_id>/delivery-preference/', shipment.SetDeliveryPreferenceView.as_view(), name='set_delivery_preference'),
-    path('orders/<int:order_id>/pickup/', shipment.RegisterStorePickupView.as_view(), name='register_store_pickup'),
     path('orders/<int:order_id>/supply/', procurement.RequestSupplyView.as_view(), name='request_supply'),
     path('orders/<int:order_id>/arrival/', procurement.RegisterArrivalView.as_view(), name='register_arrival'),
     path('orders/<int:order_id>/shipment/plan/', shipment.PlanShipmentView.as_view(), name='plan_shipment'),
     path('orders/<int:order_id>/shipment/transit/', shipment.StartTransitView.as_view(), name='start_transit'),
     path('orders/<int:order_id>/shipment/deliver/', shipment.DeliverShipmentView.as_view(), name='deliver_shipment'),
-    path('stock/<int:article_id>/receive/', stock.ReceiveStockView.as_view(), name='receive_stock'),
+    path('stock/<int:article_id>/update/', stock.UpdateStockView.as_view(), name='update_stock'),
 ]

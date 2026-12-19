@@ -38,20 +38,19 @@ def _customer_list_context(request, editing_customer=None, edit_form=None):
         except ValidationError as error:
             search_form.add_error(None, error.messages)
 
-    results = list(results)
-    for customer_record in results:
-        customer_record.edit_form = (
-            edit_form
-            if editing_customer and customer_record.id == editing_customer.id and edit_form
-            else CustomerDataForm(initial=_customer_initial(customer_record))
-        )
-        customer_record.edit_is_company = customer_record.type == 'COMPANY'
+    if next_url == 'edit_customer':
+        for customer_record in results:
+            customer_record.edit_form = (
+                edit_form
+                if editing_customer and customer_record.id == editing_customer.id and edit_form
+                else CustomerDataForm(initial=_customer_initial(customer_record))
+            )
+            customer_record.edit_is_company = customer_record.type == 'COMPANY'
 
     return {
         'search_form': search_form,
         'results': results,
         'next_url': next_url,
-        'action_label': 'Ordini' if next_url == 'customer_orders' else 'Modifica',
         'is_register_page': False,
         'editing_customer': editing_customer,
     }

@@ -1,7 +1,13 @@
 {% extends 'showroom/base.html' %}
-{% block title %}Clienti{% endblock %}
+{% block title %}{% if next_url == 'customer_orders' %}Ordini per cliente{% else %}Clienti{% endif %}{% endblock %}
 {% block content %}
 <div class="page-heading list-heading customer-heading">
+    {% if next_url == 'customer_orders' %}
+    <div>
+        <h1>Ordini per cliente</h1>
+        <p class="page-lead">Seleziona un cliente per consultarne lo storico o creare un ordine.</p>
+    </div>
+    {% else %}
     <div><h1>Clienti</h1></div>
     <details class="add-panel" id="customer-panel" {% if is_register_page %}open{% endif %}>
         <summary class="btn btn-dark">+ Registra cliente</summary>
@@ -14,11 +20,12 @@
             <button class="btn btn-dark mt-3" type="submit">Salva cliente</button>
         </form>
     </details>
+    {% endif %}
 </div>
 
 {% if not is_register_page %}
 <div class="list-summary customer-list-toolbar">
-    <span><strong>{{ results|length }}</strong> clienti</span>
+    <span><strong>{{ results|length }}</strong> {{ results|length|pluralize:"cliente,clienti" }}</span>
     <form class="catalog-search input-group customer-search-form" method="get" role="search">
         {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
         <span class="input-group-text" aria-hidden="true">⌕</span>
@@ -42,6 +49,7 @@
                     <td><span class="type-pill">{{ customer.get_type_display }}</span></td>
                     <td class="text-end">
                         <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer_orders' customer.id %}">Ordini</a>
+                        {% if next_url != 'customer_orders' %}
                         <details class="add-panel customer-edit-dropdown" {% if editing_customer and editing_customer.id == customer.id %}open{% endif %}>
                             <summary class="btn btn-sm btn-outline-secondary">Modifica</summary>
                             <form class="add-form customer-edit-form" method="post" action="{% url 'edit_customer' customer.id %}">
@@ -53,6 +61,7 @@
                                 <button class="btn btn-dark mt-3" type="submit">Salva modifiche</button>
                             </form>
                         </details>
+                        {% endif %}
                     </td>
                 </tr>
                 {% empty %}

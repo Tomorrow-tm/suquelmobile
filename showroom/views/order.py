@@ -7,13 +7,12 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import TemplateView
 from showroom.forms import (
-    DeliverForm, LineSelectionForm, OrderLineForm, PaymentForm, PickupDateForm,
+    DeliverForm, LineSelectionForm, OrderLineForm, PaymentForm,
     ShipmentPlanForm, SupplyForm, get_selected_option_ids,
 )
 from showroom.models import Customer, OrderLine, Shipment
 from showroom.services import catalog, procurement
 from showroom.services import order as order_service
-from .catalog import CatalogView
 from .mixins import ServiceFormView
 
 
@@ -31,7 +30,6 @@ def _order_detail_context(order_id):
         'supply_form': SupplyForm(lines=procurement.get_lines_to_order(order.id)),
         'arrival_form': LineSelectionForm(lines=procurement.get_ordered_lines(order.id)),
         'shipment_plan_form': ShipmentPlanForm(),
-        'pickup_form': PickupDateForm(),
         'deliver_form': DeliverForm(),
         'payment_form': PaymentForm(initial={'amount': order.get_residual()}),
     }
@@ -69,16 +67,6 @@ class CustomerOrdersView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class OrderListView(LoginRequiredMixin, TemplateView):
-    """Mostra gli ordini di tutti i clienti."""
-    template_name = 'showroom/orders.html'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['orders'] = order_service.get_orders()
-        return context
-
-
 class CreateOrderView(LoginRequiredMixin, View):
     """RF14 Crea ordine (pulsante POST)."""
     http_method_names = ['post']
@@ -99,11 +87,6 @@ class OrderDetailView(LoginRequiredMixin, TemplateView):
 
 
 # --- Righe dell'ordine ---
-
-class ChooseArticleView(CatalogView):
-    """RF15, passo 2: si sceglie l'articolo dal catalogo (con gli stessi filtri)."""
-    template_name = 'showroom/choose_article.html'
-
 
 class AddOrderLineView(LoginRequiredMixin, ServiceFormView):
     """RF15 Aggiungi articolo all'ordine + RF16 Personalizza articolo."""

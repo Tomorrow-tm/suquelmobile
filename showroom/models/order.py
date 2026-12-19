@@ -55,9 +55,6 @@ class Order(models.Model):
     home_delivery_requested = models.BooleanField(
         default=False, verbose_name='Consegna a domicilio richiesta'
     )
-    pickup_date = models.DateField(
-        null=True, blank=True, verbose_name='Data di ritiro in negozio'
-    )
     status = models.CharField(
         max_length=20, choices=OrderStatus.choices, default=OrderStatus.DRAFT
     )
@@ -211,12 +208,20 @@ class Order(models.Model):
                 line.mark_arrived()
 
 
+    def set_delivery_preference(self, home_delivery_requested):
+        if self.status not in (OrderStatus.DRAFT, OrderStatus.CONFIRMED):
+            raise ValidationError('La modalità di consegna non è più modificabile.')
+        if self.home_delivery_requested == home_delivery_requested:
+            return
+        if Shipment.objects.filter(order=self).exists():
+            raise ValidationError('La modalità non può essere modificata dopo la pianificazione della spedizione.')
+        self.home_delivery_requested = home_delivery_requested
+        self.save(update_fields=['home_delivery_requested'])
+
     def plan_shipment(self, street, street_number, postal_code, city, expected_date):
         self._require_confirmed()
         if not self.home_delivery_requested:
             raise ValidationError('La spedizione può essere pianificata solo su richiesta di consegna a casa.')
-        if self.pickup_date is not None:
-            raise ValidationError('Il ritiro in negozio è già stato registrato per questo ordine.')
         if Shipment.objects.filter(order=self).exists():
             raise ValidationError('L\'ordine ha già una spedizione.')
         if self.get_lines_to_order().exists():
@@ -241,14 +246,12 @@ class Order(models.Model):
             errors.append('Non tutti gli articoli sono disponibili.')
         if self.get_residual() != 0:
             errors.append('Il pagamento non è stato saldato.')
-        shipment = Shipment.objects.filter(order=self).first()
         if self.home_delivery_requested:
+            shipment = Shipment.objects.filter(order=self).first()
             if shipment is None:
                 errors.append('La spedizione richiesta non è stata pianificata.')
             elif not shipment.is_delivered():
                 errors.append('La spedizione non è stata consegnata.')
-        elif self.pickup_date is None:
-            errors.append('Il ritiro in negozio non è stato registrato.')
         return errors
 
     def can_be_completed(self):

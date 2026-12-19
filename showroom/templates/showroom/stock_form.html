@@ -1,0 +1,17 @@
+{% extends 'showroom/base.html' %}
+{% block title %}Aggiorna giacenza{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6 col-xl-5">
+        <div class="page-heading compact-heading"><h1>Aggiorna giacenza</h1></div>
+        <section class="card product-card">
+            <div class="card-body">
+                <p class="eyebrow">{{ article.manufacturer.name }}</p>
+                <h2 class="card-title text-wrap text-break mb-3">{{ article.name }}</h2>
+                {% include 'showroom/partials/stock_form.html' with stock_form=form filters=request.POST order_id=request.POST.ordine %}
+            </div>
+        </section>
+        <a class="text-link d-inline-block mt-3" href="{{ cancel_url }}">Annulla</a>
+    </div>
+</div>
+{% endblock %}

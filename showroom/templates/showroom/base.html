@@ -15,9 +15,11 @@
         <nav class="navbar navbar-expand app-nav" aria-label="Navigazione principale">
             <div class="container-fluid nav-content">
                 <div class="navbar-nav flex-row nav-links">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'catalog' or request.resolver_match.url_name == 'article_detail' or request.resolver_match.url_name == 'choose_article' or request.resolver_match.url_name == 'add_order_line' or request.resolver_match.url_name == 'edit_order_line' %}active{% endif %}" href="{% url 'catalog' %}">Catalogo</a>
-                    <a class="nav-link {% if request.resolver_match.url_name == 'customer_search' or request.resolver_match.url_name == 'register_customer' or request.resolver_match.url_name == 'edit_customer' %}active{% endif %}" href="{% url 'customer_search' %}">Clienti</a>
-                    <a class="nav-link {% if request.resolver_match.url_name == 'order_list' or request.resolver_match.url_name == 'customer_orders' or request.resolver_match.url_name == 'order_detail' or request.resolver_match.url_name == 'register_payment' or request.resolver_match.url_name == 'request_supply' or request.resolver_match.url_name == 'register_arrival' or request.resolver_match.url_name == 'plan_shipment' or request.resolver_match.url_name == 'deliver_shipment' %}active{% endif %}" href="{% url 'order_list' %}">Ordini</a>
+                    {% with page=request.resolver_match.url_name %}
+                    <a class="nav-link {% if page == 'home' or page == 'catalog' or page == 'article_detail' or page == 'choose_article' or page == 'add_order_line' or page == 'edit_order_line' or page == 'update_stock' %}active{% endif %}" href="{% url 'catalog' %}">Catalogo</a>
+                    <a class="nav-link {% if page == 'customer_search' and next_url != 'customer_orders' or page == 'register_customer' or page == 'edit_customer' %}active{% endif %}" href="{% url 'customer_search' %}">Clienti</a>
+                    <a class="nav-link {% if page == 'customer_search' and next_url == 'customer_orders' or page == 'customer_orders' or page == 'order_detail' or page == 'register_payment' or page == 'request_supply' or page == 'register_arrival' or page == 'plan_shipment' or page == 'deliver_shipment' %}active{% endif %}" href="{% url 'customer_search' %}?next=customer_orders">Ordini</a>
+                    {% endwith %}
                 </div>
                 <div class="nav-account">
                     <span class="employee-chip"><span class="employee-dot"></span>{{ request.user.email }}</span>

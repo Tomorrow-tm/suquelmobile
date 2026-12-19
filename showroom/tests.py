@@ -5,10 +5,11 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from showroom.models import (
     Article, Compatibility, Customer, Employee, LineStatus, Manufacturer,
-    Option, Order, OrderStatus, PaymentMethod, ShipmentStatus,
+    Option, Order, OrderStatus, PaymentMethod, Shipment, ShipmentStatus,
 )
 from showroom.services import auth, catalog, customer, stock
 from showroom.services import order as order_service
+from showroom.services import shipment as shipment_service
 
 
 class DatiDiProva(TestCase):
@@ -446,8 +447,64 @@ class OrderTestCase(DatiDiProva):
         with self.assertRaises(ValidationError):
             order.request_supply([line_1, line_2], date.today() + timedelta(days=5))
 
+    def test_store_pickup_without_shipment(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.confirm()
+        self.assertFalse(order.home_delivery_requested)
+        with self.assertRaises(ValidationError):
+            shipment_service.plan_shipment(order.id, 'Via Roma', '1', '61032', 'Fano', date.today())
+
+        order.add_payment(order.get_total(), PaymentMethod.CASH)
+        order.complete()
+        self.assertEqual(order.status, OrderStatus.COMPLETED)
+        self.assertFalse(Shipment.objects.filter(order=order).exists())
+        with self.assertRaises(ValidationError):
+            shipment_service.set_delivery_preference(order.id, True)
+
+    def test_delivery_preference_switch(self):
+        employee = Employee.objects.create_user(email='test@test.it', first_name='Mario', last_name='Rossi')
+        self.client.force_login(employee)
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.confirm()
+        order.add_payment(order.get_total(), PaymentMethod.CASH)
+        url = reverse('set_delivery_preference', args=[order.id])
+        plan_url = reverse('plan_shipment', args=[order.id])
+
+        response = self.client.post(url, {'home_delivery_requested': 'on'}, follow=True)
+        order.refresh_from_db()
+        self.assertTrue(order.home_delivery_requested)
+        self.assertContains(response, plan_url)
+        self.assertFalse(Shipment.objects.filter(order=order).exists())
+        with self.assertRaises(ValidationError):
+            order.complete()
+
+        response = self.client.post(url, {}, follow=True)
+        order.refresh_from_db()
+        self.assertFalse(order.home_delivery_requested)
+        self.assertContains(response, 'name="home_delivery_requested"')
+        self.assertContains(response, 'Ritiro in negozio')
+        self.assertNotContains(response, 'pickup_date')
+        self.assertNotContains(response, plan_url)
+        self.assertFalse(Shipment.objects.filter(order=order).exists())
+        self.assertTrue(order.can_be_completed())
+
+    def test_delivery_preference_locked_after_planning(self):
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.set_delivery_preference(True)
+        order.confirm()
+        shipment_service.plan_shipment(order.id, 'Via Roma', '1', '61032', 'Fano', date.today())
+        with self.assertRaises(ValidationError):
+            shipment_service.set_delivery_preference(order.id, False)
+        order.refresh_from_db()
+        self.assertTrue(order.home_delivery_requested)
+        self.assertEqual(order.shipment.status, ShipmentStatus.PLANNED)
+
     def test_shipment_date(self):
         order = self.new_order()
+        order.set_delivery_preference(True)
         line = order.add_line(self.article, 1, [self.red])
         order.confirm()
         line.refresh_from_db()
@@ -460,6 +517,7 @@ class OrderTestCase(DatiDiProva):
 
     def test_shipment_cycle(self):
         order = self.new_order()
+        order.set_delivery_preference(True)
         order.add_line(self.article, 1, [])  # coperta dalla giacenza: riga subito disponibile
         order.confirm()
         order.add_payment(order.get_total(), PaymentMethod.CASH)
@@ -477,6 +535,7 @@ class OrderTestCase(DatiDiProva):
 
     def test_shipment_before_arrival(self):
         order = self.new_order()
+        order.set_delivery_preference(True)
         line = order.add_line(self.article, 3, [])
         order.confirm()
         line.refresh_from_db()
@@ -576,3 +635,87 @@ class ServicesTestCase(DatiDiProva):
         self.assertEqual(list(stock.get_low_stock_articles()), [])
         stock.update_stock(self.article.id, 0)
         self.assertEqual(list(stock.get_low_stock_articles()), [self.article])
+
+
+class CatalogAndStockViewTestCase(DatiDiProva):
+    def setUp(self):
+        employee = Employee.objects.create_user(
+            email='staff@example.com', first_name='Anna', last_name='Neri',
+        )
+        self.client.force_login(employee)
+        self.update_url = reverse('update_stock', args=[self.article.pk])
+
+    def test_catalog_and_order_use_filters_without_article_search(self):
+        order = self.new_order()
+        for url in (reverse('catalog'), reverse('choose_article', args=[order.pk])):
+            with self.subTest(url=url):
+                response = self.client.get(url, {'q': 'inesistente', 'room': 'LIVING_ROOM'})
+                self.assertNotContains(response, 'name="q"')
+                self.assertContains(response, self.article.name)
+                self.assertContains(response, 'name="manufacturer"')
+                self.assertContains(response, 'name="article_type"')
+        self.assertContains(response, f"{reverse('article_detail', args=[self.article.pk])}?ordine={order.pk}")
+
+    def test_low_stock_only_active_below_threshold_ordered_by_manufacturer(self):
+        other = catalog.add_manufacturer('Alfa', '123', 'info@alfa.it')
+        table = catalog.add_article(
+            other.pk, 'Tavolo', 'KITCHEN', 'TABLE', '120x80', 'Legno', 'Noce', 'Opaco',
+            Decimal('300.00'), 0, 1,
+        )
+        url = reverse('catalog')
+        stock.update_stock(self.article.pk, self.article.reorder_threshold)
+        response = self.client.get(url, {'understock': 'on'})
+        self.assertEqual(list(response.context['articles']), [table])
+        stock.update_stock(self.article.pk, 0)
+        response = self.client.get(url, {'understock': 'on'})
+        self.assertEqual(list(response.context['articles']), [table, self.article])
+        response = self.client.get(url, {'understock': 'on', 'room': 'KITCHEN'})
+        self.assertEqual(list(response.context['articles']), [table])
+        table.withdraw()
+        response = self.client.get(url, {'understock': 'on', 'room': 'KITCHEN'})
+        self.assertContains(response, 'Nessun articolo sottoscorta')
+
+    def test_low_stock_form_replaces_total_and_preserves_filters(self):
+        self.article.reorder_threshold = 3
+        self.article.save()
+        params = {
+            'understock': 'on', 'room': 'LIVING_ROOM', 'article_type': 'SOFA',
+            'manufacturer': self.manufacturer.pk, 'ordine': self.new_order().pk,
+        }
+        response = self.client.get(reverse('catalog'), params)
+        self.assertContains(response, 'Nuova giacenza totale')
+        self.assertContains(response, 'Soglia di riordino')
+        self.assertContains(response, self.update_url)
+        response = self.client.post(self.update_url, {**params, 'quantity': 3}, follow=True)
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.stock, 3)
+        self.assertEqual(response.wsgi_request.GET.dict(), {k: str(v) for k, v in params.items()})
+        self.assertContains(response, 'Nessun articolo sottoscorta')
+
+    def test_stock_can_be_lowered_or_cleared_from_article(self):
+        detail = reverse('article_detail', args=[self.article.pk])
+        self.assertContains(self.client.get(detail), self.update_url)
+        self.assertEqual(self.client.get(self.update_url).context['form']['quantity'].value(), 2)
+        for quantity in (1, 0):
+            self.assertRedirects(self.client.post(self.update_url, {'quantity': quantity}), detail)
+            self.article.refresh_from_db()
+            self.assertEqual(self.article.stock, quantity)
+
+    def test_invalid_stock_or_withdrawn_article_cannot_be_saved(self):
+        for quantity in ('', '-1', '1.5'):
+            response = self.client.post(self.update_url, {'quantity': quantity})
+            self.assertIn('quantity', response.context['form'].errors)
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.stock, 2)
+        self.article.withdraw()
+        self.assertEqual(self.client.post(self.update_url, {'quantity': 1}).status_code, 404)
+
+    def test_orders_menu_opens_customer_search_and_history(self):
+        order = self.new_order()
+        search_url = reverse('customer_search') + '?next=customer_orders'
+        self.assertContains(self.client.get(reverse('home')), search_url)
+        response = self.client.get(search_url + '&text=Rossi')
+        self.assertContains(response, 'Cerca un cliente')
+        history = reverse('customer_orders', args=[self.customer.pk])
+        self.assertContains(response, history)
+        self.assertContains(self.client.get(history), reverse('order_detail', args=[order.pk]))

@@ -5,12 +5,6 @@
     <div>
         <h1>Catalogo</h1>
     </div>
-    <div class="catalog-toolbar">
-        <div class="catalog-search input-group">
-            <span class="input-group-text" aria-hidden="true">⌕</span>
-            <input id="catalog-search" type="search" class="form-control" placeholder="Cerca un articolo" aria-label="Cerca un articolo">
-        </div>
-    </div>
 </div>
 
 <div class="catalog-layout">
@@ -51,7 +45,7 @@
     <section class="catalog-results" aria-label="Articoli disponibili">
         <p id="catalog-stock-feedback" class="alert alert-success py-2 d-none" role="status" aria-live="polite"></p>
         <div class="row row-cols-1 row-cols-lg-2 row-cols-xl-3 g-4 product-grid" id="product-grid">
-            <div class="col product-card-wrap" data-article-slug="divano-nuvola" data-category="Soggiorno" data-kind="Divano" data-search="nome prodotto ambiente fornitore">
+            <div class="col product-card-wrap" data-article-slug="divano-nuvola" data-category="Soggiorno" data-kind="Divano">
                 <article class="card product-card h-100">
                     <a class="product-image-link" href="{% url 'mockup_article_detail' slug='divano-nuvola' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto">
                         <span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span>
@@ -62,31 +56,31 @@
                     </div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-article-slug="poltrona-olmo" data-category="Soggiorno" data-kind="Sedia" data-search="nome prodotto ambiente fornitore">
+            <div class="col product-card-wrap" data-article-slug="poltrona-olmo" data-category="Soggiorno" data-kind="Sedia">
                 <article class="card product-card h-100">
                     <a class="product-image-link" href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
                     <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-article-slug="tavolo-nord" data-category="Cucina" data-kind="Tavolo" data-search="nome prodotto ambiente fornitore">
+            <div class="col product-card-wrap" data-article-slug="tavolo-nord" data-category="Cucina" data-kind="Tavolo">
                 <article class="card product-card h-100">
                     <a class="product-image-link" href="{% url 'mockup_article_detail' slug='tavolo-nord' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
                     <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-article-slug="letto-aria" data-category="Camera" data-kind="Letto" data-search="nome prodotto ambiente fornitore">
+            <div class="col product-card-wrap" data-article-slug="letto-aria" data-category="Camera" data-kind="Letto">
                 <article class="card product-card h-100">
                     <a class="product-image-link" href="{% url 'mockup_article_detail' slug='letto-aria' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
                     <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-article-slug="lampada-lume" data-category="Soggiorno" data-kind="Accessorio" data-search="nome prodotto ambiente fornitore">
+            <div class="col product-card-wrap" data-article-slug="lampada-lume" data-category="Soggiorno" data-kind="Accessorio">
                 <article class="card product-card h-100">
                     <a class="product-image-link" href="{% url 'mockup_article_detail' slug='lampada-lume' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
                     <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
                 </article>
             </div>
-            <div class="col product-card-wrap" data-article-slug="madia-levante" data-category="Soggiorno" data-kind="Accessorio" data-search="nome prodotto ambiente fornitore">
+            <div class="col product-card-wrap" data-article-slug="madia-levante" data-category="Soggiorno" data-kind="Accessorio">
                 <article class="card product-card h-100">
                     <a class="product-image-link" href="{% url 'mockup_article_detail' slug='madia-levante' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
                     <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
@@ -94,11 +88,13 @@
             </div>
         </div>
         <template id="stock-receipt-form-template">
-            <form class="stock-receipt-form" data-stock-arrival>
+            <form class="stock-receipt-form" data-stock-update>
                 <p class="stock-receipt-summary" data-stock-summary></p>
+                <label class="form-label small mb-1">Nuova giacenza totale</label>
                 <div class="input-group input-group-sm">
-                    <input class="form-control" name="quantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Pezzi arrivati" aria-label="Nuovi pezzi arrivati" required>
-                    <button class="btn btn-dark" type="submit">Aggiorna giacenza</button>
+                    <input class="form-control" name="quantity" type="number" min="0" step="1" inputmode="numeric" required>
+                    <span class="input-group-text">pz</span>
+                    <button class="btn btn-dark" type="submit">Aggiorna</button>
                 </div>
             </form>
         </template>
