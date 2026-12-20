@@ -21,6 +21,7 @@
             <div class="cart-item-info">
                 {% if order.is_draft %}<a class="cart-item-name" href="{% url 'edit_order_line' order.id line.id %}">{{ line.article.name }}</a>{% else %}<span class="cart-item-name">{{ line.article.name }}</span>{% endif %}
                 <span>{% for option in line.options.all %}{{ option.value }}{% if not forloop.last %} · {% endif %}{% empty %}Standard{% endfor %}</span>
+                <span>Prezzo unitario: € {{ line.get_unit_price|floatformat:2 }}</span>
                 {% if order.status == 'CONFIRMED' or order.status == 'COMPLETED' %}
                 <div>
                     {% if line.status == 'TO_ORDER' %}<span class="status-pill status-muted">Da ordinare</span>
@@ -28,7 +29,7 @@
                     {% elif line.status == 'AVAILABLE' %}<span class="status-pill status-green">Disponibile</span>{% endif %}
                     {% if line.status == 'ORDERED' and line.expected_arrival_date %}<small>Arrivo previsto: {{ line.expected_arrival_date|date:'d/m/Y' }}</small>{% endif %}
                 </div>
-                <small>Disponibili {{ line.available_quantity }} · Da ordinare {{ line.get_to_order_quantity }}</small>
+                <small>Disponibili {{ line.available_quantity }}{% if line.status == 'TO_ORDER' %} · Da ordinare {{ line.get_to_order_quantity }}{% elif line.status == 'ORDERED' %} · Da ricevere {{ line.get_to_order_quantity }}{% endif %}</small>
                 {% endif %}
                 {% if order.is_draft %}
                 {% if line.has_missing_options %}
