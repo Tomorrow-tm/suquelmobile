@@ -1,124 +1,116 @@
 # SuQuelMobile
 
-Gestionale per lo showroom di arredamento SuQuelMobile (progetto di Ingegneria del Software).
-I dipendenti gestiscono catalogo, clienti, ordini, approvvigionamento, spedizioni,
-pagamenti e magazzino.
+Gestionale per uno showroom di arredamento, sviluppato con Django 5.2 e MySQL. Permette di gestire clienti, catalogo, ordini, approvvigionamenti, spedizioni, pagamenti e giacenze.
 
-**Tecnologie:** Python 3.12+, Django 5.2, MySQL 8.0 o 8.4.
-Usare **Django 5.2** (non la 6.x, che non supporta MySQL 8.0): la versione giusta è già in `requirements.txt`.
+## Installazione locale
 
-## 1. Prerequisiti
+Segui la sezione del tuo sistema operativo, poi prosegui con la configurazione comune. Se hai già scaricato il progetto, apri il terminale nella cartella che contiene `manage.py` e salta i comandi `git clone` e `cd`.
 
-Servono: **Python 3.12+**, **Git**, **MySQL con MySQL Workbench** e **VS Code**.
-Dopo ogni installazione **chiudere e riaprire VS Code/il terminale**, altrimenti i comandi non vengono riconosciuti.
+### Windows · PowerShell
 
-### Windows
+Installa Python 3.12 o successivo, Git e MySQL Server 8.0 o 8.4. Assicurati che Python sia nel `PATH` e che il servizio MySQL sia avviato.
 
-1. **Python** (3.12 o successivo): scaricare l'installer da https://www.python.org/downloads/windows/ ed eseguirlo, **spuntando "Add python.exe to PATH"** nella prima schermata.
-   Verifica (PowerShell): `python --version`
-2. **Git**: scaricare da https://git-scm.com/download/win e installare lasciando tutte le opzioni predefinite.
-   Verifica: `git --version`
-   Poi configurare nome ed e-mail (gli stessi dell'account GitHub):
-   ```
-   git config --global user.name "Nome Cognome"
-   git config --global user.email "email@esempio.it"
-   ```
-3. **MySQL Server e Workbench** (versione 8.0 o 8.4): scaricare il "MySQL Installer" da https://dev.mysql.com/downloads/installer/ e installare *MySQL Server* e *MySQL Workbench*. Durante l'installazione **annotare la password dell'utente `root`**: servirà nel file `.env`.
-4. **VS Code**: scaricare da https://code.visualstudio.com/ e installare le estensioni **Python** (Microsoft) e **Django** dal pannello Estensioni (Ctrl+Shift+X).
+```powershell
+git clone https://github.com/Tomorrow-tm/suquelmobile.git
+cd suquelmobile
+python -m venv .venv
+.\.venv\Scripts\activate
+```
 
-### Linux (Ubuntu/Debian)
+Per riattivare l'ambiente in un nuovo terminale, esegui `.\.venv\Scripts\activate` dalla cartella del progetto.
+
+### Linux · Bash
+
+L'esempio usa Ubuntu 24.04 e include le librerie necessarie per compilare `mysqlclient`. Su altre distribuzioni usa i pacchetti equivalenti per Python 3.12 o successivo e MySQL 8.0 o 8.4.
 
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-pip python3-venv git libmysqlclient-dev pkg-config build-essential python3-dev
-sudo apt install -y mysql-server
+sudo apt install git python3 python3-venv python3-dev build-essential pkg-config libmysqlclient-dev mysql-server
 sudo systemctl start mysql
+
+git clone https://github.com/Tomorrow-tm/suquelmobile.git
+cd suquelmobile
+python3 -m venv .venv
+source .venv/bin/activate
 ```
-- Verifica: `python3 --version` e `git --version`.
-- Configurare Git come sopra (`git config --global ...`).
-- MySQL Workbench (facoltativo): https://dev.mysql.com/downloads/workbench/ oppure usare il terminale: `sudo mysql`.
-- Il `root` di MySQL su Ubuntu può non avere password: in tal caso creare un utente dedicato da `sudo mysql`:
-  ```sql
-  CREATE USER 'suquel'@'localhost' IDENTIFIED BY 'scegli_una_password';
-  GRANT ALL PRIVILEGES ON *.* TO 'suquel'@'localhost';
-  ```
-  e usare quell'utente e quella password nel file `.env` (`DB_USER`, `DB_PASSWORD`).
-- VS Code: https://code.visualstudio.com/ (pacchetto `.deb`), con le estensioni Python e Django.
 
-### macOS
+Per riattivare l'ambiente in un nuovo terminale, esegui `source .venv/bin/activate` dalla cartella del progetto.
 
-Con Homebrew (https://brew.sh):
-```bash
-brew install python git mysql pkg-config
-brew services start mysql
+## Configurazione comune
+
+Esegui i comandi dalla cartella di `manage.py` con l'ambiente virtuale attivo.
+
+### 1. Installa le dipendenze
+
+```sh
+python -m pip install -r requirements.txt
 ```
-VS Code e Workbench si scaricano dai link sopra.
 
-### Controllo finale
+### 2. Prepara MySQL
 
-Dal terminale i seguenti comandi devono rispondere con un numero di versione:
+Apri una sessione MySQL come amministratore, ad esempio con MySQL Workbench su Windows o `sudo mysql` su Ubuntu. Crea il database e un utente locale, sostituendo `PASSWORD_LOCALE` con una password a tua scelta.
+
+```sql
+CREATE DATABASE suquelmobile CHARACTER SET utf8mb4;
+CREATE USER 'suquel'@'127.0.0.1' IDENTIFIED BY 'PASSWORD_LOCALE';
+GRANT ALL PRIVILEGES ON `suquelmobile`.* TO 'suquel'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON `test\_suquelmobile`.* TO 'suquel'@'127.0.0.1';
 ```
-python --version      (su Linux/Mac: python3 --version)
-git --version
-mysql --version
+
+L'ultimo comando consente a Django di creare ed eliminare il database temporaneo dei test.
+
+### 3. Configura il file `.env`
+
+Se `.env` esiste già, conserva i valori locali e verifica che corrispondano alla configurazione MySQL. Al primo avvio, copia `.env.example` nella stessa cartella con il nome `.env`.
+
+| Sistema | Comando |
+| --- | --- |
+| Windows | `Copy-Item .env.example .env` |
+| Linux | `cp .env.example .env` |
+
+Genera una chiave locale per Django.
+
+```sh
+python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
-Se `mysql` non viene riconosciuto su Windows ma Workbench funziona, non è un problema: serve solo il server in esecuzione.
 
-## 2. Installazione (una volta sola)
+Apri `.env`, inserisci la password scelta per MySQL e copia la chiave appena generata in `SECRET_KEY`.
 
-1. Scaricare il progetto (**non** eseguire `startproject` o `startapp`: esistono già):
-   ```
-   git clone https://github.com/TUO_UTENTE/suquelmobile.git
-   cd suquelmobile
-   ```
-2. Creare e attivare l'ambiente virtuale:
-   - Windows (PowerShell): `python -m venv .venv` poi `.venv\Scripts\Activate.ps1`
-     (se dà errore di permessi: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`)
-   - Linux/Mac: `python3 -m venv .venv` poi `source .venv/bin/activate`
-
-   Quando funziona compare `(.venv)` all'inizio della riga. In VS Code: *Ctrl+Shift+P → Python: Select Interpreter* e scegliere quello in `.venv`.
-3. Installare le librerie:
-   ```
-   pip install -r requirements.txt
-   ```
-   (Su Ubuntu, se compare `externally-managed-environment`, significa che l'ambiente virtuale non è attivo.)
-4. In MySQL Workbench creare un database vuoto chiamato `suquelmobile`, con codifica `utf8mb4`.
-5. Copiare `.env.example` in `.env` e inserire la propria password MySQL.
-   Il file `.env` contiene dati personali e **non va mai caricato su GitHub** (è già escluso da `.gitignore`).
-6. Creare le tabelle e il primo amministratore:
-   ```
-   python manage.py migrate
-   python manage.py createsuperuser
-   ```
-
-## 3. Avvio
-
+```dotenv
+DB_NAME=suquelmobile
+DB_USER=suquel
+DB_PASSWORD=PASSWORD_LOCALE
+DB_HOST=127.0.0.1
+DB_PORT=3306
+SECRET_KEY=CHIAVE_GENERATA
 ```
+
+Il file `.env` contiene credenziali locali ed è escluso da Git.
+
+### 4. Inizializza il progetto
+
+```sh
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+Il secondo comando crea il primo amministratore del gestionale. Usa l'e-mail e la password di questo account per accedere.
+
+## Avvio
+
+```sh
 python manage.py runserver
 ```
-Aprire http://127.0.0.1:8000 e accedere con l'amministratore creato.
-Solo gli amministratori possono aggiungere dipendenti e modificare il catalogo.
 
-## 4. Test
+- [Gestionale](http://127.0.0.1:8000/) per le attività dello showroom.
+- [Django Admin](http://127.0.0.1:8000/admin/) per gestire dipendenti, produttori, articoli e opzioni.
 
-```
+Per arrestare il server premi `Ctrl+C`. Agli avvii successivi basta avviare MySQL, attivare l'ambiente virtuale e lanciare `python manage.py runserver`.
+
+## Test
+
+```sh
 python manage.py test
 ```
-Devono passare tutti i test (`OK`). Il database di prova è temporaneo: i dati veri non vengono toccati.
 
-## 5. Lavorare in gruppo
-
-- Prima di iniziare: `git pull`. Dopo aver lavorato: `git add .`, `git commit -m "descrizione"`, `git push`.
-- Dopo un `git pull`, se compaiono nuove migrazioni: `python manage.py migrate`.
-- Se si cambia un modello: `python manage.py makemigrations`, poi commit e push della migrazione
-  (cartella `showroom/migrations/`) e avvisare gli altri.
-- Dividersi i file per evitare conflitti.
-- Non aggiungere nuove librerie senza aggiornare `requirements.txt` (`pip freeze > requirements.txt`).
-
-## 6. Struttura del codice
-
-- `showroom/models/`: dati e regole di business (`people.py`, `catalog.py`, `order.py`)
-- `showroom/services/`: i controller del progetto (un modulo per controller)
-- `showroom/views/`, `forms.py`, `urls.py`, `templates/`: pagine web
-- `showroom/tests.py`: unit test
-- `config/`: impostazioni del progetto Django
+Django esegue i test su `test_suquelmobile` e lo elimina al termine. Se tutti i test passano, il terminale mostra `OK`.
