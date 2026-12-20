@@ -95,22 +95,28 @@ class Article(models.Model):
 
 
     def withdraw(self):
-        if not self.is_active:
+        if not Article.objects.filter(pk=self.pk, is_active=True).update(is_active=False):
             raise ValidationError("L'articolo è già stato ritirato.")
         self.is_active = False
-        self.save()
 
-    def set_stock(self, quantity):
+    def set_stock(self, quantity, *, expected_stock=None):
         if quantity < 0:
             raise ValidationError('La giacenza non può essere negativa.')
+        # Confronto e scrittura in una sola istruzione, anche per moduli aperti da tempo.
+        current = self.stock if expected_stock is None else expected_stock
+        updated = Article.objects.filter(pk=self.pk, is_active=True, stock=current).update(stock=quantity)
+        if not updated:
+            raise ValidationError('La giacenza è cambiata o l’articolo è stato ritirato. Verifica i dati aggiornati.')
         self.stock = quantity
-        self.save()
 
     def decrease_stock(self, quantity):
-        if quantity > self.stock:
+        # Anche un articolo ritirato può coprire una riga standard già in bozza.
+        updated = Article.objects.filter(pk=self.pk, stock__gte=quantity).update(
+            stock=models.F('stock') - quantity
+        )
+        if not updated:
             raise ValidationError('Giacenza insufficiente.')
-        self.stock -= quantity
-        self.save()
+        self.refresh_from_db(fields=['stock'])
 
     def get_available_options(self):
         return self.compatibilities.filter(is_available=True).select_related('option')

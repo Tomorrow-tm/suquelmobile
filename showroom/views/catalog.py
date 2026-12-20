@@ -21,7 +21,7 @@ def get_catalog_context(params, order_id=None, *, stock_article_id=None, stock_f
             for article in articles:
                 article.stock_form = (
                     stock_form if article.pk == stock_article_id
-                    else StockForm(initial={'quantity': article.stock})
+                    else StockForm(initial={'quantity': article.stock, 'expected_stock': article.stock})
                 )
                 article.stock_form.auto_id = f'stock-{article.pk}-%s'
     else:

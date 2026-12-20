@@ -41,7 +41,7 @@
             {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
             <div class="mb-3">
                 <label class="form-label" for="{{ form.quantity.id_for_label }}">{{ form.quantity.label }}</label>
-                <input class="form-control quantity-input" type="number" id="{{ form.quantity.id_for_label }}" name="{{ form.quantity.html_name }}" min="1" value="{{ form.quantity.value|default_if_none:'1' }}" required>
+                {{ form.quantity }}
                 {% for error in form.quantity.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
             </div>
             {% endif %}
@@ -56,7 +56,7 @@
                             {% if group.is_color %}<span class="color-swatch" data-option-swatch="{{ choice.option_value }}" aria-hidden="true"></span>{% endif %}
                             <span class="color-choice-copy">
                                 <strong>{{ choice.option_value }}</strong>
-                                <small>{% if choice.surcharge %}+ € {{ choice.surcharge|floatformat:2 }}{% else %}Incluso{% endif %}</small>
+                                {% if choice.surcharge != None %}<small>{% if choice.surcharge %}+ € {{ choice.surcharge|floatformat:2 }}{% else %}Incluso{% endif %}</small>{% endif %}
                                 {% if not choice.available %}<small>Non disponibile</small>{% endif %}
                             </span>
                         </label>

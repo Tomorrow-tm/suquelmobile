@@ -59,6 +59,7 @@
                             {% with stock_form=article.stock_form filters=form.data %}
                                 <form class="border-top pt-3" method="post" action="{% url 'update_stock' article.id %}">
                                     {% csrf_token %}
+                                    {{ stock_form.expected_stock }}
                                     {% if order_id %}<input type="hidden" name="ordine" value="{{ order_id }}">{% endif %}
                                     {% if filters.manufacturer %}<input type="hidden" name="manufacturer" value="{{ filters.manufacturer }}">{% endif %}
                                     {% if filters.room %}<input type="hidden" name="room" value="{{ filters.room }}">{% endif %}

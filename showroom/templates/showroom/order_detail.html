@@ -31,6 +31,9 @@
                 <small>Disponibili {{ line.available_quantity }} · Da ordinare {{ line.get_to_order_quantity }}</small>
                 {% endif %}
                 {% if order.is_draft %}
+                {% if line.has_missing_options %}
+                <small class="text-danger">Ultimo prezzo salvato. Correggi le opzioni non più associate prima di confermare.</small>
+                {% endif %}
                 <div class="order-line-actions d-flex gap-2">
                     <a class="btn btn-sm btn-outline-secondary" href="{% url 'edit_order_line' order.id line.id %}">Modifica</a>
                     <form method="post" action="{% url 'remove_order_line' order.id line.id %}">
@@ -80,6 +83,15 @@
         {% if shipment %}<p class="summary-note">{{ shipment.street }} {{ shipment.street_number }}, {{ shipment.postal_code }} {{ shipment.city }}</p>{% endif %}
         <hr>
         <div class="summary-total"><span>Totale ordine</span><strong>€ {{ total|floatformat:2 }}</strong></div>
+
+        {% if payments %}
+        <div class="order-payment-history small text-body-secondary">
+            <strong>Pagamenti registrati</strong>
+            {% for payment in payments %}
+            <div class="order-payment-entry">{{ payment.paid_at|date:'d/m/Y' }} · € {{ payment.amount|floatformat:2 }} · {{ payment.get_method_display }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
 
         {% if order.is_draft %}
         <a class="btn btn-dark w-100 mb-2" href="{% url 'catalog' %}?ordine={{ order.id }}">Aggiungi articoli</a>
@@ -148,7 +160,6 @@
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'register_payment' order.id %}">
                 {% csrf_token %}<h2>Pagamento</h2>
                 {% if payment_form.non_field_errors %}<div class="alert alert-danger py-2">{{ payment_form.non_field_errors }}</div>{% endif %}
-                {% if payments %}<div class="order-payment-history small text-body-secondary">{% for payment in payments %}<div class="order-payment-entry">{{ payment.paid_at|date:'d/m/Y' }} · € {{ payment.amount|floatformat:2 }} · {{ payment.get_method_display }}</div>{% endfor %}</div>{% endif %}
                 {% for field in payment_form %}{% include 'showroom/partials/order_form_field.html' with field=field %}{% endfor %}
                 <button class="btn btn-dark w-100 mt-3" type="submit">Salva pagamento</button>
             </form>

@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
@@ -111,8 +112,17 @@ class OptionAdmin(AdministratorOnlyMixin, admin.ModelAdmin):
 
 # --- RF7, RF8, RF10: articoli e compatibilità ---
 
+class CompatibilityForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk and 'option' in self.fields:
+            # Le bozze fanno riferimento a questa coppia articolo-opzione.
+            self.fields['option'].disabled = True
+
+
 class CompatibilityInline(AdministratorOnlyMixin, admin.TabularInline):
     model = Compatibility
+    form = CompatibilityForm
     autocomplete_fields = ('option',)
     extra = 0
     fields = ('option', 'surcharge', 'is_available')
@@ -138,6 +148,13 @@ class ArticleAdmin(AdministratorOnlyMixin, admin.ModelAdmin):
     inlines = (CompatibilityInline,)
     ordering = ('name',)
     actions = ('withdraw_selected',)
+
+    def get_object(self, request, object_id, from_field=None):
+        article = super().get_object(request, object_id, from_field)
+        if article is not None and request.method == 'POST':
+            # Il salvataggio admin, inclusi gli inline, avviene in una transazione.
+            article.refresh_from_db(from_queryset=Article.objects.select_for_update())
+        return article
 
     def has_change_permission(self, request, obj=None):
         # un articolo ritirato resta consultabile ma non modificabile (come nei services)

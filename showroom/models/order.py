@@ -129,7 +129,12 @@ class Order(models.Model):
         if not lines:
             raise ValidationError('Un ordine senza righe non può essere confermato.')
         with transaction.atomic():
+            # Blocca gli articoli in ordine stabile prima di leggere opzioni, prezzi e scorte.
+            articles = Article.objects.select_for_update().order_by('pk').in_bulk(
+                {line.article_id for line in lines}
+            )
             for line in lines:
+                line.article = articles[line.article_id]
                 validate_options(line.article, list(line.options.all()))
                 line.unit_price = line.get_unit_price()
                 line.assign_availability()
@@ -302,14 +307,18 @@ class OrderLine(models.Model):
 
     def get_unit_price(self):
         if self.order.status == OrderStatus.DRAFT:
-            return self.article.calculate_price(
-               list(self.options.all())
-        )
-
+            try:
+                return self.article.calculate_price(self.options.all())
+            except Compatibility.DoesNotExist:
+                # Bozza precedente al blocco della sostituzione delle opzioni.
+                return self.unit_price
         return self.unit_price
 
+    def has_missing_options(self):
+        return self.options.exclude(compatibilities__article_id=self.article_id).exists()
+
     def assign_availability(self):
-        article = Article.objects.select_for_update().get(pk=self.article_id)
+        article = self.article
         if not article.is_active:
             if self.is_customized():
                 raise ValidationError(f"L'articolo {article.name} è stato ritirato e non può più essere personalizzato.")

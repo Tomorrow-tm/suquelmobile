@@ -29,8 +29,8 @@ def _order_detail_context(order_id):
         'residual': order.get_residual(),
         'supply_form': SupplyForm(lines=procurement.get_lines_to_order(order.id)),
         'arrival_form': LineSelectionForm(lines=procurement.get_ordered_lines(order.id)),
-        'shipment_plan_form': ShipmentPlanForm(),
-        'deliver_form': DeliverForm(),
+        'shipment_plan_form': ShipmentPlanForm(order_date=order.created_at),
+        'deliver_form': DeliverForm(order_date=order.created_at),
         'payment_form': PaymentForm(initial={'amount': order.get_residual()}),
     }
 

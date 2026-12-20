@@ -34,7 +34,7 @@ def get_customer_orders(customer_id):
 @transaction.atomic
 def add_line(order_id, article_id, quantity, option_ids):
     order = get_locked_order(order_id)
-    article = get_object_or_404(Article, pk=article_id)
+    article = get_object_or_404(Article.objects.select_for_update(), pk=article_id)
     return order.add_line(article, quantity, _get_options(option_ids))
 
 
@@ -53,7 +53,9 @@ def change_line_quantity(order_id, line_id, quantity):
 @transaction.atomic
 def change_line_options(order_id, line_id, option_ids):
     order = get_locked_order(order_id)
-    order.change_line_options(_get_line(order, line_id), _get_options(option_ids))
+    line = _get_line(order, line_id)
+    line.article = Article.objects.select_for_update().get(pk=line.article_id)
+    order.change_line_options(line, _get_options(option_ids))
 
 
 @transaction.atomic

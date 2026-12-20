@@ -234,10 +234,10 @@ body.app-shell { background: var(--canvas); color: var(--ink); font-family: Aria
 .order-action-menu .form-label, .order-action-menu legend.form-label { color: #5f625b; font-size: 11px; font-weight: 600; line-height: 1.4; }
 .order-action-menu fieldset { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
 .order-action-menu legend.form-label { float: none; width: auto; margin-bottom: 6px; padding: 0; }
-.order-action-menu #id_lines > div, .order-action-menu #id_lines > ul > li { padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
-.order-action-menu #id_lines > div + div, .order-action-menu #id_lines > ul > li + li { margin-top: 5px; }
-.order-action-menu #id_lines label { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: #666961; font-size: 10px; line-height: 1.3; cursor: pointer; }
-.order-action-menu #id_lines input[type="checkbox"] { flex: 0 0 14px; width: 14px; height: 14px; margin: 1px 0 0; }
+.order-action-menu [id$="_lines"] > div, .order-action-menu [id$="_lines"] > ul > li { padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+.order-action-menu [id$="_lines"] > div + div, .order-action-menu [id$="_lines"] > ul > li + li { margin-top: 5px; }
+.order-action-menu [id$="_lines"] label { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: #666961; font-size: 10px; line-height: 1.3; cursor: pointer; }
+.order-action-menu [id$="_lines"] input[type="checkbox"] { flex: 0 0 14px; width: 14px; height: 14px; margin: 1px 0 0; }
 .order-summary .btn-dark, .order-summary .btn-dark:hover, .order-summary .btn-dark:focus { color: #fff; }
 .order-payment-history:not(:empty) { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .order-payment-entry + .order-payment-entry { margin-top: 5px; }

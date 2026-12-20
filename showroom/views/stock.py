@@ -21,10 +21,16 @@ class UpdateStockView(LoginRequiredMixin, ServiceFormView):
         return filters
 
     def call_service(self, data):
-        article = stock.update_stock(self.kwargs['article_id'], data['quantity'])
+        article = stock.update_stock(
+            self.kwargs['article_id'], data['quantity'], expected_stock=data['expected_stock'],
+        )
         messages.success(self.request, f'Giacenza aggiornata per {article.name}.')
 
     def form_invalid(self, form):
+        if form.non_field_errors() or 'expected_stock' in form.errors:
+            # La riga potrebbe anche essere uscita dall'elenco sottoscorta.
+            messages.error(self.request, next(iter(form.non_field_errors()), 'Verifica la giacenza aggiornata.'))
+            return self.render_to_response(get_catalog_context(self.get_filters()))
         context = get_catalog_context(
             self.get_filters(), stock_article_id=self.kwargs['article_id'], stock_form=form,
         )

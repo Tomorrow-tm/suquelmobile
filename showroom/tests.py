@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.utils import timezone
 from showroom.models import (
     Article, Compatibility, Customer, Employee, LineStatus, Manufacturer,
     Option, Order, OrderStatus, PaymentMethod, Shipment, ShipmentStatus,
@@ -37,6 +38,15 @@ class DatiDiProva(TestCase):
 
 
 class EmployeeTestCase(TestCase):
+    def test_login_preserves_password_spaces(self):
+        employee = Employee.objects.create_user(
+            email='a@a.it', password=' Segreta12345 ', first_name='Anna', last_name='Neri')
+        response = self.client.post(reverse('login'), {
+            'email': employee.email, 'password': ' Segreta12345 ',
+        })
+        self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
+        self.assertEqual(self.client.session['_auth_user_id'], str(employee.pk))
+
     def test_password(self):
         employee = Employee.objects.create_user(
             email='a@a.it', password='Segreta12345', first_name='Anna', last_name='Neri')
@@ -88,6 +98,15 @@ class AdminSiteTestCase(DatiDiProva):
         self.client.force_login(self.admin_user)
         response = self.client.get(reverse('admin:showroom_article_change', args=[self.article.id]))
         self.assertContains(response, 'compatibilities-TOTAL_FORMS')
+
+    def test_existing_compatibility_cannot_be_reassigned(self):
+        self.client.force_login(self.admin_user)
+        url = reverse('admin:showroom_article_change', args=[self.article.pk])
+        inline = self.client.get(url).context['inline_admin_formsets'][0].formset
+        self.assertTrue(inline.initial_forms[0].fields['option'].disabled)
+        self.assertFalse(inline.initial_forms[0].fields['surcharge'].disabled)
+        self.assertFalse(inline.initial_forms[0].fields['is_available'].disabled)
+        self.assertFalse(inline.empty_form.fields['option'].disabled)
 
     def test_withdrawn_article_is_read_only(self):
         self.article.withdraw()
@@ -150,6 +169,22 @@ class ArticleTestCase(DatiDiProva):
     def test_stock_limit(self):
         with self.assertRaises(ValidationError):
             self.article.decrease_stock(3)
+
+    def test_withdraw_preserves_confirmed_stock(self):
+        order = self.new_order()
+        order.add_line(self.article, 2, [])
+        order.confirm()
+        self.article.withdraw()
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.stock, 0)
+
+    def test_stale_stock_cannot_reactivate_withdrawn_article(self):
+        Article.objects.get(pk=self.article.pk).withdraw()
+        with self.assertRaises(ValidationError):
+            self.article.set_stock(4)
+        self.article.refresh_from_db()
+        self.assertFalse(self.article.is_active)
+        self.assertEqual(self.article.stock, 2)
 
     def test_withdraw(self):
         self.article.withdraw()
@@ -400,6 +435,30 @@ class OrderTestCase(DatiDiProva):
         self.assertIn(self.blue, line.options.all())
         self.assertNotIn(self.red, line.options.all())
 
+    def test_missing_compatibility_keeps_draft_readable_but_blocks_confirmation(self):
+        order = self.new_order()
+        line = order.add_line(self.article, 1, [self.red])
+        self.article.get_compatibility(self.red).delete()
+        self.client.force_login(Employee.objects.create_user(email='staff@example.com'))
+        self.client.raise_request_exception = False
+        response = self.client.get(reverse('order_detail', args=[order.pk]))
+        self.assertContains(response, 'Ultimo prezzo salvato')
+        self.assertEqual(order.get_total(), Decimal('550.00'))
+        with self.assertRaises(ValidationError):
+            order.confirm()
+        order.cancel()
+        self.assertEqual(order.get_total(), line.unit_price)
+
+    def test_option_disabled_while_form_open_cannot_be_silently_removed(self):
+        self.client.force_login(Employee.objects.create_user(email='staff@example.com'))
+        order = self.new_order()
+        url = reverse('add_order_line', args=[order.pk, self.article.pk])
+        group = self.client.get(url).context['option_groups'][0]
+        self.article.compatibilities.update(is_available=False)
+        response = self.client.post(url, {'quantity': 1, group['name']: self.red.pk})
+        self.assertContains(response, 'Rivedi le opzioni')
+        self.assertFalse(order.lines.exists())
+
     def test_lines_locked(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])
@@ -648,6 +707,95 @@ class ServicesTestCase(DatiDiProva):
         self.assertEqual(list(stock.get_low_stock_articles()), [self.article])
 
 
+class OrderViewTestCase(DatiDiProva):
+    def setUp(self):
+        employee = Employee.objects.create_user(
+            email='staff@example.com', first_name='Anna', last_name='Neri')
+        self.client.force_login(employee)
+        self.order = self.new_order()
+        self.detail_url = reverse('order_detail', args=[self.order.pk])
+
+    def test_excessive_quantity_cannot_add_or_edit_line(self):
+        line = self.order.add_line(self.article, 1, [self.red])
+        for action, pk in [('add_order_line', self.article.pk), ('edit_order_line', line.pk)]:
+            with self.subTest(action=action):
+                response = self.client.post(reverse(action, args=[self.order.pk, pk]),
+                                            {'quantity': '99999999999999999999'})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn('quantity', response.context['form'].errors)
+                self.assertContains(response, 'max="2147483647"')
+        self.assertEqual(self.order.lines.get().quantity, 1)
+        self.assertIn(self.red, line.options.all())
+
+    def test_completed_order_keeps_payment_history_read_only(self):
+        self.order.add_line(self.article, 1, [])
+        self.order.confirm()
+        first = self.order.add_payment(Decimal('100.00'), PaymentMethod.CASH)
+        second = self.order.add_payment(Decimal('400.00'), PaymentMethod.CARD)
+        payment_url = reverse('register_payment', args=[self.order.pk])
+        response = self.client.get(self.detail_url)
+        self.assertContains(response, payment_url)
+        self.assertContains(response, 'order-payment-entry', count=2)
+        self.order.complete()
+        response = self.client.get(self.detail_url)
+        self.assertNotContains(response, payment_url)
+        self.assertContains(response, f'{first.paid_at:%d/%m/%Y} · € 100,00 · Contanti')
+        self.assertContains(response, f'{second.paid_at:%d/%m/%Y} · € 400,00 · Carta')
+
+    def test_supply_and_arrival_identify_similar_lines(self):
+        standard = self.order.add_line(self.article, 3, [])
+        red = self.order.add_line(self.article, 1, [self.red])
+        other = self.order.add_line(self.article, 2, [self.red])
+        self.order.confirm()
+        response = self.client.get(self.detail_url)
+        self.assertContains(response, f'Riga #{red.pk} · Divano (Test Srl) · Colore: Rosso · Da ordinare: 1')
+        self.assertContains(response, f'Riga #{other.pk} · Divano (Test Srl) · Colore: Rosso · Da ordinare: 2')
+        self.assertContains(response, f'Riga #{standard.pk} · Divano (Test Srl) · Standard · Da ordinare: 1')
+
+        arrival = date.today() + timedelta(days=3)
+        response = self.client.post(reverse('request_supply', args=[self.order.pk]), {
+            'lines': [standard.pk, red.pk], 'expected_arrival_date': arrival.isoformat(),
+        }, follow=True)
+        for line, options in [(standard, 'Standard'), (red, 'Colore: Rosso')]:
+            self.assertContains(response, f'Riga #{line.pk} · Divano (Test Srl) · {options} · '
+                                          f'Da ricevere: 1 · Arrivo previsto: {arrival:%d/%m/%Y}')
+        self.assertNotEqual(response.context['supply_form']['lines'].auto_id,
+                            response.context['arrival_form']['lines'].auto_id)
+
+    def test_planned_delivery_cannot_precede_order(self):
+        self.order.add_line(self.article, 1, [])
+        self.order.set_delivery_preference(True)
+        self.order.confirm()
+        url = reverse('plan_shipment', args=[self.order.pk])
+        address = {'street': 'Via Roma', 'street_number': '1', 'postal_code': '61032', 'city': 'Fano'}
+        before = self.order.created_at - timedelta(days=1)
+        response = self.client.post(url, {**address, 'expected_date': before.isoformat()})
+        self.assertContains(response, 'non può precedere la data dell’ordine')
+        self.assertFalse(Shipment.objects.filter(order=self.order).exists())
+        response = self.client.post(url, {**address, 'expected_date': self.order.created_at.isoformat()})
+        self.assertRedirects(response, self.detail_url)
+
+    def test_actual_delivery_can_be_early_but_not_before_order_or_in_future(self):
+        today = timezone.localdate()
+        self.order.add_line(self.article, 1, [])
+        self.order.set_delivery_preference(True)
+        self.order.confirm()
+        shipment = self.order.plan_shipment('Via Roma', '1', '61032', 'Fano', today + timedelta(days=2))
+        shipment.start_transit()
+        url = reverse('deliver_shipment', args=[self.order.pk])
+        for invalid in [self.order.created_at - timedelta(days=1), today + timedelta(days=1)]:
+            with self.subTest(invalid=invalid):
+                response = self.client.post(url, {'actual_date': invalid.isoformat()})
+                self.assertEqual(response.status_code, 200)
+                shipment.refresh_from_db()
+                self.assertEqual(shipment.status, ShipmentStatus.IN_TRANSIT)
+                self.assertIsNone(shipment.actual_date)
+        response = self.client.post(url, {'actual_date': today.isoformat()})
+        self.assertRedirects(response, self.detail_url)
+        shipment.refresh_from_db()
+        self.assertEqual(shipment.actual_date, today)
+
+
 class CatalogAndStockViewTestCase(DatiDiProva):
     def setUp(self):
         employee = Employee.objects.create_user(
@@ -697,7 +845,7 @@ class CatalogAndStockViewTestCase(DatiDiProva):
         self.assertContains(response, 'Nuova giacenza totale')
         self.assertContains(response, 'Soglia di riordino')
         self.assertContains(response, self.update_url)
-        response = self.client.post(self.update_url, {**params, 'quantity': 3}, follow=True)
+        response = self.client.post(self.update_url, {**params, 'quantity': 3, 'expected_stock': 2}, follow=True)
         self.article.refresh_from_db()
         self.assertEqual(self.article.stock, 3)
         self.assertEqual(response.wsgi_request.GET.dict(), {k: str(v) for k, v in params.items()})
@@ -713,6 +861,18 @@ class CatalogAndStockViewTestCase(DatiDiProva):
         self.assertNotContains(self.client.get(reverse('catalog')), self.update_url)
         self.assertEqual(self.client.get(self.update_url).status_code, 405)
 
+    def test_stock_form_detects_order_confirmed_since_opening_catalog(self):
+        self.article.reorder_threshold = 3
+        self.article.save()
+        order = self.new_order()
+        order.add_line(self.article, 1, [])
+        order.confirm()
+        response = self.client.post(self.update_url, {'quantity': 4, 'expected_stock': 2}, follow=True)
+        self.assertContains(response, 'La giacenza è cambiata')
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.stock, 1)
+        self.assertContains(response, 'name="expected_stock" value="1"')
+
     def test_stock_can_be_lowered_or_cleared_from_filtered_catalog(self):
         self.article.reorder_threshold = 3
         self.article.save()
@@ -720,14 +880,15 @@ class CatalogAndStockViewTestCase(DatiDiProva):
         article = self.client.get(url).context['articles'][0]
         self.assertEqual(article.stock_form['quantity'].value(), 2)
         for quantity in (1, 0):
-            self.assertRedirects(self.client.post(self.update_url, {'quantity': quantity}), url)
+            data = {'quantity': quantity, 'expected_stock': self.article.stock}
+            self.assertRedirects(self.client.post(self.update_url, data), url)
             self.article.refresh_from_db()
             self.assertEqual(self.article.stock, quantity)
 
     def test_invalid_stock_or_withdrawn_article_cannot_be_saved(self):
         self.article.reorder_threshold = 3
         self.article.save()
-        params = {'room': 'LIVING_ROOM', 'ordine': self.new_order().pk}
+        params = {'room': 'LIVING_ROOM', 'ordine': self.new_order().pk, 'expected_stock': 2}
         for quantity in ('', '-1', '1.5'):
             response = self.client.post(self.update_url, {**params, 'quantity': quantity})
             self.assertTemplateUsed(response, 'showroom/catalog.html')

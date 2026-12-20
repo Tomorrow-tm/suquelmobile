@@ -1,9 +1,17 @@
 from showroom.forms import DeliverForm, ShipmentPlanForm
+from showroom.services import order as order_service
 from showroom.services import shipment
 from .order import OrderActionView, OrderDetailServiceFormView
 
 
-class PlanShipmentView(OrderDetailServiceFormView):
+class ShipmentFormView(OrderDetailServiceFormView):
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['order_date'] = order_service.get_order(self.kwargs['order_id']).created_at
+        return kwargs
+
+
+class PlanShipmentView(ShipmentFormView):
     """RF24 Pianifica spedizione."""
     form_class = ShipmentPlanForm
     panel_name = 'shipment'
@@ -26,7 +34,7 @@ class SetDeliveryPreferenceView(OrderActionView):
         )
 
 
-class DeliverShipmentView(OrderDetailServiceFormView):
+class DeliverShipmentView(ShipmentFormView):
     """RF25 Registra la consegna (data effettiva)."""
     form_class = DeliverForm
     panel_name = 'deliver'

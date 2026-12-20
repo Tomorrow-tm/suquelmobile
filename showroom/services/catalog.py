@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from showroom.models import Article, Compatibility, Manufacturer, Option
 from .common import save_validated
@@ -27,9 +28,10 @@ def add_article(manufacturer_id, name, room, article_type, dimensions, material,
     return save_validated(article)
 
 
+@transaction.atomic
 def update_article(article_id, name, room, article_type, dimensions, material,
                    color, finish, base_price, reorder_threshold):
-    article = get_object_or_404(Article, pk=article_id, is_active=True)
+    article = get_object_or_404(Article.objects.select_for_update(), pk=article_id, is_active=True)
     article.name = name
     article.room = room
     article.type = article_type
@@ -72,8 +74,9 @@ def get_associable_options(article_id):
     return article.get_associable_options().order_by('characteristic', 'value')
 
 
+@transaction.atomic
 def associate_option(article_id, option_id, surcharge, is_available):
-    article = get_object_or_404(Article, pk=article_id, is_active=True)
+    article = get_object_or_404(Article.objects.select_for_update(), pk=article_id, is_active=True)
     option = get_object_or_404(Option, pk=option_id)
     compatibility = Compatibility(
         article=article, option=option, surcharge=surcharge, is_available=is_available
@@ -81,10 +84,10 @@ def associate_option(article_id, option_id, surcharge, is_available):
     return save_validated(compatibility)
 
 
+@transaction.atomic
 def update_compatibility(article_id, option_id, surcharge, is_available):
-    compatibility = get_object_or_404(
-        Compatibility, article_id=article_id, option_id=option_id, article__is_active=True
-    )
+    article = get_object_or_404(Article.objects.select_for_update(), pk=article_id, is_active=True)
+    compatibility = get_object_or_404(Compatibility, article=article, option_id=option_id)
     compatibility.surcharge = surcharge
     compatibility.is_available = is_available
     save_validated(compatibility)

@@ -1,11 +1,15 @@
 from decimal import Decimal
 from django import forms
-from showroom.models import ArticleType, CustomerType, Manufacturer, PaymentMethod, Room
+from django.core.validators import MinValueValidator
+from django.utils import timezone
+from showroom.models import (
+    ArticleType, Characteristic, Compatibility, CustomerType, LineStatus, Manufacturer, Option, PaymentMethod, Room,
+)
 
 
 class LoginForm(forms.Form):
     email = forms.EmailField(label='E-mail')
-    password = forms.CharField(label='Password', widget=forms.PasswordInput)
+    password = forms.CharField(label='Password', strip=False, widget=forms.PasswordInput)
 
 
 # --- Catalogo ---
@@ -57,7 +61,10 @@ class RegisterCustomerForm(CustomerDataForm):
 
 class OrderLineForm(forms.Form):
     """Quantità + una scelta per ogni caratteristica personalizzabile."""
-    quantity = forms.IntegerField(label='Quantità', min_value=1, initial=1)
+    quantity = forms.IntegerField(
+        label='Quantità', min_value=1, max_value=2_147_483_647, initial=1,
+        widget=forms.NumberInput(attrs={'class': 'form-control quantity-input'}),
+    )
 
     def __init__(self, *args, article, selected=(), **kwargs):
         super().__init__(*args, **kwargs)
@@ -66,14 +73,24 @@ class OrderLineForm(forms.Form):
         compatibilities = article.compatibilities.select_related('option').order_by('option__characteristic', 'option__value')
         for comp in compatibilities:
             groups.setdefault(comp.option.characteristic, []).append(comp)
-        for index, (characteristic, comps) in enumerate(groups.items()):
+        # Mantieni visibili anche le vecchie scelte rimaste senza associazione.
+        missing = set(selected) - {comp.option_id for comp in compatibilities}
+        for option in Option.objects.filter(pk__in=missing):
+            groups.setdefault(option.characteristic, []).append(
+                Compatibility(option=option, is_available=False, surcharge=None)
+            )
+        # L'indice dipende dalla caratteristica, anche quando il catalogo cambia.
+        for index, characteristic in enumerate(Characteristic.values):
+            comps = groups.get(characteristic, [])
             choices = [('', 'Nessuna (standard)')]
             display_choices = []
             initial = ''
             for comp in comps:
                 if not comp.is_available and comp.option_id not in selected:
                     continue
-                label = f'{comp.option.value} (+{comp.surcharge} €)'
+                label = comp.option.value
+                if comp.surcharge is not None:
+                    label += f' (+{comp.surcharge} €)'
                 if not comp.is_available:
                     label += ' (non disponibile)'
                 option_id = str(comp.option_id)
@@ -107,6 +124,16 @@ class OrderLineForm(forms.Form):
         for option_group in self.option_groups:
             option_group['errors'] = self[option_group['name']].errors
 
+    def clean(self):
+        data = super().clean()
+        for key in self.data:
+            if not key.startswith('option_'):
+                continue
+            values = self.data.getlist(key) if hasattr(self.data, 'getlist') else [self.data[key]]
+            if key not in self.fields or len(values) != 1:
+                raise forms.ValidationError('Rivedi le opzioni selezionate prima di salvare la riga.')
+        return data
+
 def get_selected_option_ids(cleaned_data):
     """Dai dati del form OrderLineForm ricava gli id delle opzioni scelte."""
     return [int(value) for key, value in cleaned_data.items()
@@ -126,7 +153,21 @@ class PaymentForm(forms.Form):
     )
 
 
-class ShipmentPlanForm(forms.Form):
+class ShipmentDateForm(forms.Form):
+    """La consegna prevista o effettiva non può precedere la creazione dell'ordine."""
+    date_field = None
+
+    def __init__(self, *args, order_date, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields[self.date_field]
+        field.validators.append(MinValueValidator(
+            order_date, message='La data di consegna non può precedere la data dell’ordine.',
+        ))
+        field.widget.attrs['min'] = order_date.isoformat()
+
+
+class ShipmentPlanForm(ShipmentDateForm):
+    date_field = 'expected_date'
     street = forms.CharField(
         label='Via', max_length=200,
         widget=forms.TextInput(attrs={'class': 'form-control'}),
@@ -145,56 +186,57 @@ class ShipmentPlanForm(forms.Form):
     )
     expected_date = forms.DateField(
         label='Data prevista di consegna',
-        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'form-control'}),
     )
 
 
-class DeliverForm(forms.Form):
+class DeliverForm(ShipmentDateForm):
+    date_field = 'actual_date'
     actual_date = forms.DateField(
         label='Data effettiva di consegna',
-        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'form-control'}),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['actual_date'].widget.attrs['max'] = timezone.localdate().isoformat()
 
 
 class LineSelectionForm(forms.Form):
     """Scelta di una o più righe di un ordine tramite caselle da spuntare."""
+    group = 'arrival'
     lines = forms.ModelMultipleChoiceField(
         label='Righe', queryset=None, widget=forms.CheckboxSelectMultiple,
     )
 
     def __init__(self, *args, lines, **kwargs):
+        kwargs.setdefault('auto_id', f'id_{self.group}_%s')
         super().__init__(*args, **kwargs)
         self.fields['lines'].queryset = lines
         self.fields['lines'].label_from_instance = self.get_line_label
 
     def get_line_label(self, line):
+        options = ', '.join(str(option) for option in line.options.all()) or 'Standard'
+        quantity_label = 'Da ricevere' if line.status == LineStatus.ORDERED else 'Da ordinare'
         label = (
-            f'{line.article.name} ({line.article.manufacturer.name}) - '
-            f'quantità da ordinare: {line.get_to_order_quantity()}'
+            f'Riga #{line.pk} · {line.article.name} ({line.article.manufacturer.name}) · '
+            f'{options} · {quantity_label}: {line.get_to_order_quantity()}'
         )
-        if line.status == "TO_ORDER":
-            options = ', '.join(str(option) for option in line.options.all())
-            label += f' - Opzioni: {options or "Nessuna"}'
-
-        if line.status == "ORDERED" and line.expected_arrival_date:
-            date = line.expected_arrival_date.strftime('%d/%m/%Y')
-            label += f' - Data prevista di arrivo: {date}'
-
+        if line.status == LineStatus.ORDERED and line.expected_arrival_date:
+            label += f' · Arrivo previsto: {line.expected_arrival_date:%d/%m/%Y}'
         return label
 
 
 class SupplyForm(LineSelectionForm):
+    group = 'supply'
     expected_arrival_date = forms.DateField(
         label='Data di arrivo prevista (comunicata dal produttore)',
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
     )
 
-    def get_line_label(self, line):
-        options = ', '.join(str(option) for option in line.options.all()) or 'Standard'
-        return f'{line.article.name} · {line.article.manufacturer.name} · {options}'
-
 
 class StockForm(forms.Form):
+    expected_stock = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
     quantity = forms.IntegerField(
         label='Nuova giacenza totale', min_value=0, max_value=2_147_483_647,
         widget=forms.NumberInput(attrs={
