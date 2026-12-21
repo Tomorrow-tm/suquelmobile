@@ -142,6 +142,27 @@ class AdminSiteTestCase(DatiDiProva):
         self.assertEqual(original.surcharge, Decimal('65.00'))
         self.assertFalse(self.article.compatibilities.filter(option=replacement).exists())
 
+
+    def test_admin_associable_options(self):
+        green = Option.objects.create(
+            characteristic='COLOR', value='Verde'
+        )
+
+        self.client.force_login(self.admin_user)
+
+        url = reverse('admin:showroom_article_change',
+                      args=[self.article.pk])
+
+        response = self.client.get(url)
+        inline = response.context['inline_admin_formsets'][0].formset
+
+        options = inline.empty_form.fields['option'].queryset
+
+        self.assertIn(green, options)
+        self.assertNotIn(self.red, options)
+        self.assertNotIn(self.blue, options)
+
+
     def test_withdrawn_article_is_read_only(self):
         self.article.withdraw()
         self.client.force_login(self.admin_user)

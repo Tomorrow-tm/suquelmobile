@@ -120,10 +120,18 @@ class CompatibilityForm(forms.ModelForm):
             self.fields['option'].disabled = True
 
 
+class CompatibilityFormSet(forms.BaseInlineFormSet):
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+
+        if self.instance.pk and not form.instance.pk and 'option' in form.fields:
+            form.fields['option'].queryset = self.instance.get_associable_options()
+
+
 class CompatibilityInline(AdministratorOnlyMixin, admin.TabularInline):
     model = Compatibility
     form = CompatibilityForm
-    autocomplete_fields = ('option',)
+    formset = CompatibilityFormSet
     extra = 0
     fields = ('option', 'surcharge', 'is_available')
 
@@ -135,9 +143,30 @@ class CompatibilityInline(AdministratorOnlyMixin, admin.TabularInline):
         allowed = super().has_change_permission(request, obj)
         return allowed and (obj is None or obj.is_active)
 
+class ArticleAdminForm(forms.ModelForm):
+    class Meta:
+        model = Article
+        fields = '__all__'
+
+    def clean_name(self):
+        name = self.cleaned_data['name']
+
+        if self.instance.pk:
+            duplicate = Article.objects.filter(
+                manufacturer_id=self.instance.manufacturer_id,
+                name=name,
+            ).exclude(pk=self.instance.pk).exists()
+
+            if duplicate:
+                raise ValidationError(
+                    'Esiste già un articolo con questo nome per lo stesso produttore.'
+                )
+
+        return name
 
 @admin.register(Article)
 class ArticleAdmin(AdministratorOnlyMixin, admin.ModelAdmin):
+    form = ArticleAdminForm
     list_display = (
         'name', 'manufacturer', 'room', 'type', 'base_price',
         'stock', 'reorder_threshold', 'is_active',
