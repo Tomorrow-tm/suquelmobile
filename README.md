@@ -20,10 +20,10 @@ python -m venv .venv
 
 Per riattivare l'ambiente in un nuovo terminale, esegui `.\.venv\Scripts\Activate.ps1` dalla cartella del progetto.
 =======
-.\.venv\Scripts\activate
+.\.venv\Scripts\Activate.ps1
 ```
 
-Per riattivare l'ambiente in un nuovo terminale, esegui `.\.venv\Scripts\activate` dalla cartella del progetto.
+Per riattivare l'ambiente in un nuovo terminale, esegui `.\.venv\Scripts\Activate.ps1` dalla cartella del progetto.
 >>>>>>> d4767d02e6f590393b97a8f3b79f4f347e5b7cc9
 
 ### Linux · Bash
