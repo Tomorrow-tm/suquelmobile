@@ -1,10 +1,15 @@
+import re
 from decimal import Decimal
+from typing import cast
+
 from django import forms
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, RegexValidator
+from django.db.models import DecimalField
 from django.utils import timezone
 from showroom.models import (
-    ArticleType, Characteristic, Compatibility, CustomerType, LineStatus, Manufacturer, Option, PaymentMethod, Room,
+    ArticleType, Characteristic, Compatibility, CustomerType, LineStatus, Option, OrderLine, PaymentMethod, Room,
 )
+from showroom.services import catalog
 
 
 class LoginForm(forms.Form):
@@ -16,7 +21,7 @@ class LoginForm(forms.Form):
 class ArticleFilterForm(forms.Form):
     """Tutti i filtri sono facoltativi."""
     manufacturer = forms.ModelChoiceField(
-        label='Produttore', queryset=Manufacturer.objects.order_by('name'),
+        label='Produttore', queryset=catalog.get_manufacturers(),
         required=False, empty_label='Tutti',
         widget=forms.Select(attrs={'class': 'form-select form-select-sm'}),
     )
@@ -44,11 +49,28 @@ class CustomerDataForm(forms.Form):
     """Dati modificabili. Si compilano i campi del privato oppure quelli dell'azienda."""
     first_name = forms.CharField(label='Nome', max_length=100, required=False)
     last_name = forms.CharField(label='Cognome', max_length=100, required=False)
-    tax_code = forms.CharField(label='Codice fiscale', max_length=16, required=False)
+    tax_code = forms.CharField(
+        label='Codice fiscale', max_length=16, required=False,
+        # Nei campi numerici sono ammesse anche le lettere di omocodia.
+        validators=[RegexValidator(
+            r'^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$',
+            'Inserisci un codice fiscale di 16 caratteri nel formato corretto.',
+            flags=re.IGNORECASE | re.ASCII,
+        )],
+    )
     company_name = forms.CharField(label='Denominazione', max_length=200, required=False)
-    vat_number = forms.CharField(label='Partita IVA', max_length=11, required=False)
+    vat_number = forms.RegexField(
+        label='Partita IVA', regex=r'^[0-9]{11}$', max_length=11, required=False,
+        error_messages={'invalid': 'La partita IVA deve contenere 11 cifre.'},
+    )
     email = forms.EmailField(label='E-mail')
     phone_number = forms.CharField(label='Telefono', max_length=20)
+
+    def clean_phone_number(self):
+        phone = self.cleaned_data['phone_number']
+        if not re.fullmatch(r'\+?[0-9]{3,15}', re.sub(r'[ ()./-]', '', phone)):
+            raise forms.ValidationError('Inserisci un recapito telefonico valido.')
+        return phone
 
 
 class RegisterCustomerForm(CustomerDataForm):
@@ -70,7 +92,11 @@ class OrderLineForm(forms.Form):
         super().__init__(*args, **kwargs)
         groups = {}
         self.option_groups = []
-        compatibilities = article.compatibilities.select_related('option').order_by('option__characteristic', 'option__value')
+        compatibilities = (
+            article.compatibilities.select_related('option') if selected else article.get_available_options()
+        ).order_by('option__characteristic', 'option__value')
+        self.article = article
+        self.surcharges = {}
         for comp in compatibilities:
             groups.setdefault(comp.option.characteristic, []).append(comp)
         # Mantieni visibili anche le vecchie scelte rimaste senza associazione.
@@ -94,6 +120,7 @@ class OrderLineForm(forms.Form):
                 if not comp.is_available:
                     label += ' (non disponibile)'
                 option_id = str(comp.option_id)
+                self.surcharges[option_id] = comp.surcharge
                 choices.append((option_id, label))
                 display_choices.append({
                     'value': option_id,
@@ -109,7 +136,9 @@ class OrderLineForm(forms.Form):
             self.fields[field_name] = forms.ChoiceField(
                 label=comps[0].option.get_characteristic_display(),
                 choices=choices, required=False, initial=initial,
-                 error_messages={'invalid_choice': 'Scegli un’opzione valida. L’opzione selezionata non è più disponibile.'},
+                error_messages={
+                    'invalid_choice': 'Scegli un’opzione valida. L’opzione selezionata non è più disponibile.',
+                },
             )
             bound_field = self[field_name]
             self.option_groups.append({
@@ -126,14 +155,27 @@ class OrderLineForm(forms.Form):
             option_group['errors'] = self[option_group['name']].errors
 
     def clean(self):
-        data = super().clean()
+        data = super().clean() or {}
         for key in self.data:
             if not key.startswith('option_'):
                 continue
             values = self.data.getlist(key) if hasattr(self.data, 'getlist') else [self.data[key]]
             if key not in self.fields or len(values) != 1:
                 raise forms.ValidationError('Rivedi le opzioni selezionate prima di salvare la riga.')
+        price = self.article.base_price + sum(
+            self.surcharges[value] or 0 for key, value in data.items() if key.startswith('option_') and value
+        )
+        validate_unit_price(price)
         return data
+
+
+def validate_unit_price(price):
+    field = cast(DecimalField, OrderLine._meta.get_field('unit_price'))
+    try:
+        field.clean(price, None)
+    except forms.ValidationError:
+        raise forms.ValidationError('Il prezzo con le opzioni supera il limite consentito per una riga.') from None
+
 
 def get_selected_option_ids(cleaned_data):
     """Dai dati del form OrderLineForm ricava gli id delle opzioni scelte."""
@@ -213,10 +255,12 @@ class LineSelectionForm(forms.Form):
     def __init__(self, *args, lines, **kwargs):
         kwargs.setdefault('auto_id', f'id_{self.group}_%s')
         super().__init__(*args, **kwargs)
-        self.fields['lines'].queryset = lines
-        self.fields['lines'].label_from_instance = self.get_line_label
+        field = cast(forms.ModelMultipleChoiceField, self.fields['lines'])
+        field.queryset = lines
+        field.label_from_instance = self.get_line_label
 
-    def get_line_label(self, line):
+    @staticmethod
+    def get_line_label(line):
         options = ', '.join(str(option) for option in line.options.all()) or 'Standard'
         quantity_label = 'Da ricevere' if line.status == LineStatus.ORDERED else 'Da ordinare'
         label = (

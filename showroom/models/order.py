@@ -314,9 +314,6 @@ class OrderLine(models.Model):
                 return self.unit_price
         return self.unit_price
 
-    def has_missing_options(self):
-        return self.options.exclude(compatibilities__article_id=self.article_id).exists()
-
     def assign_availability(self):
         article = self.article
         if not article.is_active:

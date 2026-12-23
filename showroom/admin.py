@@ -3,6 +3,7 @@ from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.core.exceptions import ValidationError
+from showroom.forms import validate_unit_price
 from showroom.models import (
     Article, Compatibility, Employee, EmployeeRole, Manufacturer, Option,
 )
@@ -21,7 +22,8 @@ class AdministratorOnlyMixin:
     """Solo gli amministratori usano queste sezioni. Nessuno può eliminare dati:
     gli RF non lo prevedono (gli articoli si ritirano)."""
 
-    def _is_administrator(self, request):
+    @staticmethod
+    def _is_administrator(request):
         user = request.user
         return user.is_active and (
             user.is_superuser or getattr(user, 'role', None) == EmployeeRole.ADMINISTRATOR
@@ -39,7 +41,8 @@ class AdministratorOnlyMixin:
     def has_change_permission(self, request, obj=None):
         return self._is_administrator(request)
 
-    def has_delete_permission(self, request, obj=None):
+    @staticmethod
+    def has_delete_permission(*_args, **_kwargs):
         return False
 
 
@@ -61,7 +64,7 @@ class EmployeeChangeForm(UserChangeForm):
 class EmployeeAdmin(AdministratorOnlyMixin, UserAdmin):
     add_form = EmployeeCreationForm
     form = EmployeeChangeForm
-    list_display = ('email', 'first_name', 'last_name', 'role', 'is_active')
+    list_display = ('email', 'first_name', 'last_name', 'role', 'is_superuser', 'is_active')
     list_filter = ('role', 'is_active')
     search_fields = ('email', 'first_name', 'last_name')
     ordering = ('last_name', 'first_name')
@@ -79,7 +82,9 @@ class EmployeeAdmin(AdministratorOnlyMixin, UserAdmin):
     def get_readonly_fields(self, request, obj=None):
         # un amministratore non può cambiare ruolo o disattivare se stesso
         if obj and obj == request.user:
-            return ('role', 'is_active')
+            return 'role', 'is_active'
+        if isinstance(obj, Employee) and obj.is_superuser:
+            return ('role',)
         return ()
 
 
@@ -124,8 +129,23 @@ class CompatibilityFormSet(forms.BaseInlineFormSet):
     def add_fields(self, form, index):
         super().add_fields(form, index)
 
-        if self.instance.pk and not form.instance.pk and 'option' in form.fields:
-            form.fields['option'].queryset = self.instance.get_associable_options()
+        option_field = form.fields.get('option')
+        if self.instance.pk and not form.instance.pk and isinstance(option_field, forms.ModelChoiceField):
+            option_field.queryset = self.instance.get_associable_options()
+
+    def clean(self):
+        super().clean()
+        if any(self.errors) or self.instance.base_price is None:
+            return
+        # Si può scegliere al massimo un'opzione per caratteristica. Anche le
+        # opzioni disabilitate possono ancora appartenere a bozze da annullare.
+        maximums = {}
+        for form in self.forms:
+            option: Option | None = form.cleaned_data.get('option')
+            if option is not None:
+                key = option.characteristic
+                maximums[key] = max(maximums.get(key, 0), form.cleaned_data['surcharge'])
+        validate_unit_price(self.instance.base_price + sum(maximums.values()))
 
 
 class CompatibilityInline(AdministratorOnlyMixin, admin.TabularInline):
@@ -142,6 +162,7 @@ class CompatibilityInline(AdministratorOnlyMixin, admin.TabularInline):
     def has_change_permission(self, request, obj=None):
         allowed = super().has_change_permission(request, obj)
         return allowed and (obj is None or obj.is_active)
+
 
 class ArticleAdminForm(forms.ModelForm):
     class Meta:
@@ -163,6 +184,7 @@ class ArticleAdminForm(forms.ModelForm):
                 )
 
         return name
+
 
 @admin.register(Article)
 class ArticleAdmin(AdministratorOnlyMixin, admin.ModelAdmin):
@@ -186,14 +208,14 @@ class ArticleAdmin(AdministratorOnlyMixin, admin.ModelAdmin):
         return article
 
     def has_change_permission(self, request, obj=None):
-        # un articolo ritirato resta consultabile ma non modificabile (come nei services)
+        # Un articolo ritirato resta consultabile ma non modificabile.
         allowed = super().has_change_permission(request, obj)
         return allowed and (obj is None or obj.is_active)
 
     def get_readonly_fields(self, request, obj=None):
         if obj:
             # produttore e giacenza non si cambiano qui; il ritiro passa dall'azione
-            return ('manufacturer', 'stock', 'is_active')
+            return 'manufacturer', 'stock', 'is_active'
         return ('is_active',)
 
     @admin.action(description='Ritira dal catalogo gli articoli selezionati',

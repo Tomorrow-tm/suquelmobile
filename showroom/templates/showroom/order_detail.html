@@ -20,31 +20,33 @@
             <div class="cart-item-image photo-placeholder" role="img" aria-label="Immagine di {{ line.article.name }} non disponibile"></div>
             <div class="cart-item-info">
                 {% if order.is_draft %}<a class="cart-item-name" href="{% url 'edit_order_line' order.id line.id %}">{{ line.article.name }}</a>{% else %}<span class="cart-item-name">{{ line.article.name }}</span>{% endif %}
+                <span>{{ line.article.manufacturer.name }}</span>
                 <span>{% for option in line.options.all %}{{ option.value }}{% if not forloop.last %} · {% endif %}{% empty %}Standard{% endfor %}</span>
-                <span>Prezzo unitario: € {{ line.get_unit_price|floatformat:2 }}</span>
+                <span>Prezzo unitario: € {{ line.display_price|floatformat:2 }}</span>
                 {% if order.status == 'CONFIRMED' or order.status == 'COMPLETED' %}
                 <div>
                     {% if line.status == 'TO_ORDER' %}<span class="status-pill status-muted">Da ordinare</span>
                     {% elif line.status == 'ORDERED' %}<span class="status-pill status-blue">Ordinato</span>
                     {% elif line.status == 'AVAILABLE' %}<span class="status-pill status-green">Disponibile</span>{% endif %}
-                    {% if line.status == 'ORDERED' and line.expected_arrival_date %}<small>Arrivo previsto: {{ line.expected_arrival_date|date:'d/m/Y' }}</small>{% endif %}
+                    {% if line.expected_arrival_date %}<small>{% if line.status == 'AVAILABLE' %}Arrivo previsto inizialmente{% else %}Arrivo previsto{% endif %}: {{ line.expected_arrival_date|date:'d/m/Y' }}</small>{% endif %}
                 </div>
                 <small>Disponibili {{ line.available_quantity }}{% if line.status == 'TO_ORDER' %} · Da ordinare {{ line.get_to_order_quantity }}{% elif line.status == 'ORDERED' %} · Da ricevere {{ line.get_to_order_quantity }}{% endif %}</small>
                 {% endif %}
                 {% if order.is_draft %}
-                {% if line.has_missing_options %}
+                {% if line.missing_options %}
                 <small class="text-danger">Ultimo prezzo salvato. Correggi le opzioni non più associate prima di confermare.</small>
                 {% endif %}
                 <div class="order-line-actions d-flex gap-2">
                     <a class="btn btn-sm btn-outline-secondary" href="{% url 'edit_order_line' order.id line.id %}">Modifica</a>
                     <form method="post" action="{% url 'remove_order_line' order.id line.id %}">
+                        <input type="hidden" name="draft_version" value="{{ draft_version }}">
                         {% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Rimuovi</button>
                     </form>
                 </div>
                 {% endif %}
             </div>
             <div class="order-item-quantity">{{ line.quantity }}</div>
-            <div class="cart-line-total">€ {{ line.get_subtotal|floatformat:2 }}</div>
+            <div class="cart-line-total">€ {{ line.subtotal|floatformat:2 }}</div>
         </article>
         {% empty %}
         <div class="cart-empty">L’ordine non contiene articoli.</div>
@@ -97,9 +99,11 @@
         {% if order.is_draft %}
         <a class="btn btn-dark w-100 mb-2" href="{% url 'catalog' %}?ordine={{ order.id }}">Aggiungi articoli</a>
         <form method="post" action="{% url 'confirm_order' order.id %}">
+            <input type="hidden" name="draft_version" value="{{ draft_version }}">
             {% csrf_token %}<button class="btn btn-dark w-100 mb-2" type="submit">Conferma ordine</button>
         </form>
         <form method="post" action="{% url 'cancel_order' order.id %}">
+            <input type="hidden" name="draft_version" value="{{ draft_version }}">
             {% csrf_token %}<button class="btn btn-outline-secondary w-100" type="submit">Annulla ordine</button>
         </form>
         {% elif order.status == 'CONFIRMED' %}
@@ -107,7 +111,6 @@
             <summary class="btn btn-dark w-100">Richiedi approvvigionamento</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'request_supply' order.id %}">
                 {% csrf_token %}<h2>Approvvigionamento</h2>
-                {% if supply_form.non_field_errors %}<div class="alert alert-danger py-2">{{ supply_form.non_field_errors }}</div>{% endif %}
                 {% for field in supply_form %}
                     {% if field.name == 'lines' %}
                         {% if supply_form.lines.field.queryset.exists %}{% include 'showroom/partials/order_form_field.html' with field=field %}
@@ -122,7 +125,6 @@
             <summary class="btn btn-dark w-100">Registra arrivo merce</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'register_arrival' order.id %}">
                 {% csrf_token %}<h2>Arrivo merce</h2>
-                {% if arrival_form.non_field_errors %}<div class="alert alert-danger py-2">{{ arrival_form.non_field_errors }}</div>{% endif %}
                 {% if arrival_form.lines.field.queryset.exists %}
                     {% include 'showroom/partials/order_form_field.html' with field=arrival_form.lines %}
                     <button class="btn btn-dark w-100 mt-2" type="submit">Registra arrivo</button>
@@ -135,7 +137,6 @@
             <summary class="btn btn-dark w-100">Registra spedizione</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'plan_shipment' order.id %}">
                 {% csrf_token %}<h2>Indirizzo di consegna</h2>
-                {% if shipment_plan_form.non_field_errors %}<div class="alert alert-danger py-2">{{ shipment_plan_form.non_field_errors }}</div>{% endif %}
                 {% for field in shipment_plan_form %}{% include 'showroom/partials/order_form_field.html' with field=field %}{% endfor %}
                 <button class="btn btn-dark w-100 mt-3" type="submit">Salva spedizione</button>
             </form>
@@ -149,7 +150,6 @@
             <summary class="btn btn-dark w-100">Registra consegna</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'deliver_shipment' order.id %}">
                 {% csrf_token %}<h2>Data effettiva di consegna</h2>
-                {% if deliver_form.non_field_errors %}<div class="alert alert-danger py-2">{{ deliver_form.non_field_errors }}</div>{% endif %}
                 {% for field in deliver_form %}{% include 'showroom/partials/order_form_field.html' with field=field %}{% endfor %}
                 <button class="btn btn-dark w-100 mt-3" type="submit">Registra consegna</button>
             </form>
@@ -161,7 +161,7 @@
             <summary class="btn btn-dark w-100">Registra pagamento</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'register_payment' order.id %}">
                 {% csrf_token %}<h2>Pagamento</h2>
-                {% if payment_form.non_field_errors %}<div class="alert alert-danger py-2">{{ payment_form.non_field_errors }}</div>{% endif %}
+                <input type="hidden" name="payment_version" value="{{ payment_version }}">
                 {% for field in payment_form %}{% include 'showroom/partials/order_form_field.html' with field=field %}{% endfor %}
                 <button class="btn btn-dark w-100 mt-3" type="submit">Salva pagamento</button>
             </form>

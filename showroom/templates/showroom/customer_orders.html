@@ -26,8 +26,8 @@
                 <tr>
                     <td class="table-code">O-{{ order.id|stringformat:'04d' }}</td>
                     <td>{{ order.created_at|date:'d/m/Y' }}</td>
-                    <td>€ {{ order.get_total|floatformat:2 }}</td>
-                    <td>{% if order.status == 'CONFIRMED' or order.status == 'COMPLETED' %}€ {{ order.get_residual|floatformat:2 }}{% else %}—{% endif %}</td>
+                    <td>€ {{ order.total|floatformat:2 }}</td>
+                    <td>{% if order.status == 'CONFIRMED' or order.status == 'COMPLETED' %}€ {{ order.residual|floatformat:2 }}{% else %}—{% endif %}</td>
                     <td>
                         {% if order.status == 'DRAFT' %}<span class="badge rounded-pill text-bg-secondary order-status">{{ order.get_status_display }}</span>
                         {% elif order.status == 'CONFIRMED' %}<span class="badge rounded-pill text-bg-primary order-status">{{ order.get_status_display }}</span>

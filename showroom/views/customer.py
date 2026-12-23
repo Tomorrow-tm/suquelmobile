@@ -2,6 +2,7 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.views.generic import TemplateView
@@ -40,11 +41,13 @@ def _customer_list_context(request, editing_customer=None, edit_form=None):
 
     if next_url == 'edit_customer':
         for customer_record in results:
-            customer_record.edit_form = (
+            form = (
                 edit_form
                 if editing_customer and customer_record.id == editing_customer.id and edit_form
                 else CustomerDataForm(initial=_customer_initial(customer_record))
             )
+            form.auto_id = f'customer-{customer_record.pk}-%s'
+            customer_record.edit_form = form
             customer_record.edit_is_company = customer_record.type == 'COMPANY'
 
     return {
@@ -56,7 +59,20 @@ def _customer_list_context(request, editing_customer=None, edit_form=None):
     }
 
 
-class RegisterCustomerView(LoginRequiredMixin, ServiceFormView):
+class CustomerFormView(LoginRequiredMixin, ServiceFormView):
+    def form_valid(self, form):
+        try:
+            with transaction.atomic():
+                return super().form_valid(form)
+        except IntegrityError as error:
+            # Due operatori possono superare insieme il controllo di unicità.
+            if not error.args or error.args[0] != 1062:
+                raise
+            form.add_error(None, 'Codice fiscale o partita IVA già registrati.')
+            return self.form_invalid(form)
+
+
+class RegisterCustomerView(CustomerFormView):
     """RF3 Registra cliente."""
     template_name = 'showroom/customer_search.html'
     form_class = RegisterCustomerForm
@@ -96,7 +112,7 @@ class CustomerSearchView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class EditCustomerView(LoginRequiredMixin, ServiceFormView):
+class EditCustomerView(CustomerFormView):
     """RF5 Modifica cliente nel menu a tendina della schermata clienti."""
     template_name = 'showroom/customer_search.html'
     form_class = CustomerDataForm
