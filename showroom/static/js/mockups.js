@@ -12,7 +12,8 @@
     const cards = [...document.querySelectorAll('.product-card-wrap')];
     const kind = document.querySelector('#catalog-kind');
     const lowStockFilter = document.querySelector('#catalog-low-stock');
-    const filters = [...document.querySelectorAll('.catalog-filter')];
+    const room = document.querySelector('#catalog-room');
+    const manufacturer = document.querySelector('#catalog-manufacturer');
     const empty = document.querySelector('#catalog-empty');
     const stockFeedback = document.querySelector('#catalog-stock-feedback');
 
@@ -45,22 +46,21 @@
 
     function filterCatalog() {
         if (!cards.length) return;
-        const selectedCategories = filters.filter((item) => item.checked).map((item) => item.value);
         const showUnderstockOnly = Boolean(lowStockFilter?.checked);
         let visible = 0;
         cards.forEach((card) => {
             const article = demoArticles[card.dataset.articleSlug];
             const isUnderstock = Boolean(article && article.stock < article.reorderThreshold);
-            const matchesCategory = !selectedCategories.length || selectedCategories.includes(card.dataset.category);
+            const matchesCategory = !room.value || room.value === card.dataset.category;
+            const matchesManufacturer = !manufacturer.value || manufacturer.value === card.dataset.manufacturer;
             const matchesKind = !kind?.value || kind.value === card.dataset.kind;
-            const show = matchesCategory && matchesKind && (!showUnderstockOnly || isUnderstock);
+            const show = matchesManufacturer && matchesCategory && matchesKind && (!showUnderstockOnly || isUnderstock);
             card.classList.toggle('d-none', !show);
-            card.querySelector('.product-price')?.classList.toggle('d-none', showUnderstockOnly && isUnderstock);
             const stockSlot = card.querySelector('[data-stock-receipt-slot]');
             stockSlot?.classList.toggle('d-none', !(showUnderstockOnly && isUnderstock));
-            const stockSummary = stockSlot?.querySelector('[data-stock-summary]');
-            if (stockSummary && article) {
-                stockSummary.textContent = `Giacenza demo: ${article.stock} pz · Soglia di riordino: ${article.reorderThreshold} pz`;
+            if (stockSlot && article) {
+                stockSlot.querySelector('[data-stock-count]').textContent = `${article.stock} pz`;
+                stockSlot.querySelector('[data-stock-threshold]').textContent = `${article.reorderThreshold} pz`;
             }
             if (show) visible += 1;
         });
@@ -71,13 +71,8 @@
         }
         empty?.classList.toggle('d-none', visible !== 0);
     }
-    filters.forEach((item) => item.addEventListener('change', filterCatalog));
-    kind?.addEventListener('change', filterCatalog);
-    lowStockFilter?.addEventListener('change', filterCatalog);
-    document.querySelector('#filter-reset')?.addEventListener('click', () => {
-        filters.forEach((item) => { item.checked = false; });
-        if (kind) kind.value = '';
-        if (lowStockFilter) lowStockFilter.checked = false;
+    document.querySelector('#catalog-filters')?.addEventListener('submit', (event) => {
+        event.preventDefault();
         filterCatalog();
     });
     filterCatalog();
@@ -119,7 +114,6 @@
         if (isNew) {
             const nextId = 1049 + Math.max(0, customerTable.rows.length - 4);
             row = customerTable.insertRow();
-            row.insertCell().className = 'table-code';
             row.insertCell();
             row.insertCell();
             row.insertCell();
@@ -134,23 +128,16 @@
             editButton.type = 'button';
             editButton.dataset.customerEdit = '';
             editButton.textContent = 'Modifica';
-            row.cells[4].replaceChildren(ordersLink, editButton);
+            row.cells[3].replaceChildren(ordersLink, editButton);
         }
         row.dataset.name = data.get('name');
         row.dataset.kind = data.get('kind');
         row.dataset.tax = data.get('tax');
         row.dataset.email = data.get('email');
         row.dataset.phone = data.get('phone');
-        row.cells[0].textContent = row.dataset.code;
-        setCustomerCell(row, 1, data.get('name'));
+        setCustomerCell(row, 0, data.get('name'), 'fw-bold');
+        setCustomerCell(row, 1, data.get('tax'));
         setCustomerCell(row, 2, data.get('kind'), 'type-pill');
-        row.cells[3].replaceChildren();
-        const email = document.createElement('span');
-        email.textContent = data.get('email');
-        const phone = document.createElement('small');
-        phone.className = 'table-subline';
-        phone.textContent = data.get('phone');
-        row.cells[3].append(email, phone);
         if (customerCount) customerCount.textContent = customerTable.rows.length;
         customerForm.reset();
         customerForm.elements.code.value = '';
@@ -160,9 +147,13 @@
     });
     customerSearch?.addEventListener('input', () => {
         const term = customerSearch.value.trim().toLocaleLowerCase('it');
+        let count = 0;
         customerTable?.querySelectorAll('tr').forEach((row) => {
-            row.classList.toggle('d-none', !row.textContent.toLocaleLowerCase('it').includes(term));
+            const matches = Object.values(row.dataset).join(' ').toLocaleLowerCase('it').includes(term);
+            row.classList.toggle('d-none', !matches);
+            if (matches) count++;
         });
+        customerCount.textContent = count;
     });
     document.querySelector('#customer-kind')?.addEventListener('change', (event) => {
         const label = document.querySelector('#customer-tax-label');
@@ -293,14 +284,9 @@
         Annullato: 'text-bg-secondary',
     };
     const procurementStatus = {
-        TO_ORDER: { label: 'Da ordinare', buttonClass: 'btn-outline-warning' },
-        ORDERED: { label: 'Ordinato', buttonClass: 'btn-outline-primary' },
-        AVAILABLE: { label: 'Disponibile', buttonClass: 'btn-outline-success' },
-    };
-    const nextProcurementStatus = {
-        TO_ORDER: 'ORDERED',
-        ORDERED: 'AVAILABLE',
-        AVAILABLE: 'TO_ORDER',
+        TO_ORDER: { label: 'Da ordinare', pill: 'status-muted' },
+        ORDERED: { label: 'Ordinato', pill: 'status-blue' },
+        AVAILABLE: { label: 'Disponibile', pill: 'status-green' },
     };
     const statusStorageKey = (code) => `suquelmobile-demo-order-${code}`;
     const readOrderStatus = (code, fallback) => sessionStorage.getItem(statusStorageKey(code)) || fallback;
@@ -352,7 +338,6 @@
             row.dataset.orderCode = code;
             row.dataset.customerCode = order.customerCode || '';
             row.dataset.status = order.status || 'Bozza';
-            row.insertCell().className = 'table-code';
             row.cells[0].textContent = code;
             row.insertCell().textContent = order.date || 'GG/MM/AAAA';
             row.insertCell().innerHTML = '';
@@ -431,7 +416,7 @@
         if (addArticlesLink) addArticlesLink.href = `${addArticlesUrl}?ordine=${encodeURIComponent(orderCode)}`;
         const orderBackLink = document.querySelector('#order-back-to-list');
         if (orderBackLink && order.customerCode) {
-            orderBackLink.href = `/mockups/ordini/?cliente=${encodeURIComponent(order.customerCode)}`;
+            document.querySelector('#order-summary-back').href = orderBackLink.href = `/mockups/ordini/?cliente=${encodeURIComponent(order.customerCode)}`;
         }
         document.querySelector('#order-detail-code-top').textContent = orderCode;
         document.querySelector('#order-summary-code').textContent = orderCode;
@@ -486,6 +471,29 @@
         }
         if (shipmentForm?.elements.expected_date) shipmentForm.elements.expected_date.value = expectedDate || '';
         updatePaymentSummary();
+        const procurementPanels = orderDetail.querySelectorAll('[data-procurement]');
+        const lineState = (item) => item.procurementStatus || 'TO_ORDER';
+        procurementPanels.forEach((panel) => {
+            panel.querySelector('form').addEventListener('submit', (event) => {
+                event.preventDefault();
+                const data = new FormData(event.target);
+                const item = order.items[data.get('line')];
+                if (!item || currentStatus !== 'Confermato' || lineState(item) !== panel.dataset.procurement) return;
+                if (lineState(item) === 'TO_ORDER') {
+                    item.procurementStatus = 'ORDERED';
+                    item.expectedArrivalDate = data.get('arrival');
+                } else {
+                    if (!isCustomizedLine(item) && getDemoArticleStock(item) < getRequiredBaseQuantity(order, item)) {
+                        showOrderToast('Giacenza insufficiente.');
+                        return;
+                    }
+                    item.procurementStatus = 'AVAILABLE';
+                }
+                panel.open = false;
+                saveCurrentOrder();
+                renderOrderItems();
+            });
+        });
         function renderOrderItems() {
             detailItems.replaceChildren();
             const heading = document.querySelector('.order-detail-table-heading');
@@ -495,8 +503,20 @@
             heading?.classList.toggle('d-none', !hasItems);
             addArticlesLink?.classList.toggle('d-none', !isDraft);
             if (confirmButton) confirmButton.disabled = !isDraft || !hasItems;
-            const quantity = order.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
-            document.querySelector('#order-detail-quantity').textContent = `${quantity} ${quantity === 1 ? 'articolo' : 'articoli'}`;
+            document.querySelector('#order-detail-quantity').textContent = order.items.length;
+            procurementPanels.forEach((panel) => {
+                panel.classList.toggle('d-none', !isConfirmed);
+                const select = panel.querySelector('select');
+                select.replaceChildren();
+                order.items.forEach((item, index) => {
+                    if (lineState(item) === panel.dataset.procurement) {
+                        select.add(new Option(`${item.name} · ${item.options || 'Standard'}`, index));
+                    }
+                });
+                select.disabled = !select.length;
+                panel.querySelector('button').disabled = select.disabled;
+                if (select.disabled) select.add(new Option('Nessuna riga disponibile', ''));
+            });
             order.items.forEach((item, index) => {
                 const row = document.createElement('article');
                 row.className = 'cart-item order-detail-item';
@@ -512,42 +532,23 @@
                 name.textContent = item.name;
                 const options = document.createElement('span');
                 options.textContent = item.options || 'Standard';
-                if (isConfirmed) {
-                    const lineStatus = procurementStatus[item.procurementStatus]
-                        ? item.procurementStatus
-                        : 'TO_ORDER';
-                    const statusDetails = procurementStatus[lineStatus];
+                const price = document.createElement('span');
+                price.textContent = `Prezzo unitario: € ${pricePlaceholder}`;
+                info.append(name, options, price);
+                if (isConfirmed || currentStatus === 'Completato') {
+                    const state = lineState(item);
                     const statusRow = document.createElement('div');
-                    statusRow.className = 'd-flex align-items-center gap-2 flex-wrap';
-                    const statusButton = document.createElement('button');
-                    statusButton.type = 'button';
-                    statusButton.className = `btn btn-sm ${statusDetails.buttonClass}`;
-                    statusButton.dataset.lineProcurementStatus = '';
-                    statusButton.textContent = statusDetails.label;
-                    statusButton.setAttribute('aria-label', `Stato articolo: ${statusDetails.label}`);
-                    if (lineStatus === 'ORDERED' && !item.expectedArrivalDate) {
-                        statusButton.disabled = true;
+                    const pill = document.createElement('span');
+                    pill.className = `status-pill ${procurementStatus[state].pill}`;
+                    pill.textContent = procurementStatus[state].label;
+                    statusRow.append(pill);
+                    if (state === 'ORDERED' && item.expectedArrivalDate) {
+                        statusRow.append(` Arrivo previsto: ${formatDemoDate(item.expectedArrivalDate)}`);
                     }
-                    statusRow.append(statusButton);
-
-                    if (lineStatus === 'ORDERED') {
-                        const arrivalDate = document.createElement('input');
-                        arrivalDate.type = 'date';
-                        arrivalDate.className = 'form-control form-control-sm w-auto';
-                        arrivalDate.dataset.lineArrivalDate = '';
-                        arrivalDate.value = item.expectedArrivalDate || '';
-                        arrivalDate.setAttribute('aria-label', 'Data prevista di arrivo');
-                        statusRow.append(arrivalDate);
-                    }
-                    if (item.stockError) {
-                        const stockError = document.createElement('span');
-                        stockError.className = 'small text-danger';
-                        stockError.textContent = item.stockError;
-                        statusRow.append(stockError);
-                    }
-                    info.append(name, statusRow);
-                } else {
-                    info.append(name, options);
+                    const availability = document.createElement('small');
+                    availability.textContent = state === 'AVAILABLE' ? `Disponibili ${item.quantity}`
+                        : `Disponibili 0 · ${state === 'ORDERED' ? 'Da ricevere' : 'Da ordinare'} ${item.quantity}`;
+                    info.append(statusRow, availability);
                 }
                 const itemQuantity = isDraft ? document.createElement('input') : document.createElement('span');
                 itemQuantity.className = isDraft ? 'form-control form-control-sm order-line-quantity' : 'order-item-quantity';
@@ -564,9 +565,9 @@
                 lineTotal.append(document.createTextNode(`€ ${pricePlaceholder}`));
                 if (isDraft) {
                     const lineActions = document.createElement('div');
-                    lineActions.className = 'order-line-actions d-flex justify-content-end gap-2';
+                    lineActions.className = 'order-line-actions d-flex gap-2';
                     const modify = document.createElement('a');
-                    modify.className = 'remove-item';
+                    modify.className = 'btn btn-sm btn-outline-secondary';
                     modify.textContent = 'Modifica';
                     const articleDetailUrl = orderDetail.dataset.articleDetailUrl.replace(
                         'divano-nuvola', encodeURIComponent(getDemoArticleSlug(item))
@@ -575,11 +576,11 @@
                     lineActions.append(modify);
                     const remove = document.createElement('button');
                     remove.type = 'button';
-                    remove.className = 'remove-item';
+                    remove.className = 'btn btn-sm btn-outline-secondary';
                     remove.dataset.removeOrderLine = '';
                     remove.textContent = 'Rimuovi';
                     lineActions.append(remove);
-                    lineTotal.append(lineActions);
+                    info.append(lineActions);
                 }
                 row.append(image, info, itemQuantity, lineTotal);
                 detailItems.append(row);
@@ -590,8 +591,6 @@
             const lineIndex = Number(event.target.closest('[data-line-index]')?.dataset.lineIndex);
             if (event.target.matches('.order-line-quantity')) {
                 order.items[lineIndex].quantity = Math.max(1, Number.parseInt(event.target.value || '1', 10));
-            } else if (event.target.matches('[data-line-arrival-date]')) {
-                order.items[lineIndex].expectedArrivalDate = event.target.value;
             } else {
                 return;
             }
@@ -599,34 +598,6 @@
             renderOrderItems();
         });
         detailItems.addEventListener('click', (event) => {
-            const statusButton = event.target.closest('[data-line-procurement-status]');
-            if (statusButton) {
-                if (currentStatus !== 'Confermato') return;
-                const index = Number(statusButton.closest('[data-line-index]').dataset.lineIndex);
-                const item = order.items[index];
-                const lineStatus = procurementStatus[item.procurementStatus]
-                    ? item.procurementStatus
-                    : 'TO_ORDER';
-                if (lineStatus === 'ORDERED' && !item.expectedArrivalDate) return;
-                const nextStatus = nextProcurementStatus[lineStatus];
-                if (nextStatus === 'AVAILABLE' && !isCustomizedLine(item)) {
-                    const requiredQuantity = getRequiredBaseQuantity(order, item);
-                    const availableStock = getDemoArticleStock(item);
-                    if (availableStock < requiredQuantity) {
-                        item.stockError = `Giacenza insufficiente: ${availableStock} disponibili, ${requiredQuantity} richiesti.`;
-                        renderOrderItems();
-                        return;
-                    }
-                }
-                item.procurementStatus = nextStatus;
-                item.stockError = '';
-                if (item.procurementStatus === 'AVAILABLE' || item.procurementStatus === 'TO_ORDER') {
-                    item.expectedArrivalDate = '';
-                }
-                saveCurrentOrder();
-                renderOrderItems();
-                return;
-            }
             if (!event.target.closest('[data-remove-order-line]')) return;
             const index = Number(event.target.closest('[data-line-index]').dataset.lineIndex);
             order.items.splice(index, 1);
@@ -637,23 +608,31 @@
         const statusBadge = document.querySelector('#order-detail-status');
         const statusMeta = document.querySelector('#order-detail-status-meta');
         const deliveryDateInput = document.querySelector('#order-delivery-date');
-        const deliveryDateLabel = document.querySelector('#order-delivery-date-label');
+        const deliveryPanel = document.querySelector('#order-delivery-panel');
+        const homeDelivery = document.querySelector('#home-delivery');
+        homeDelivery.checked = order.homeDelivery ?? true;
+        homeDelivery.addEventListener('change', () => {
+            order.homeDelivery = homeDelivery.checked;
+            saveCurrentOrder();
+            updateDelivery(currentStatus);
+        });
         const deliveryNode = document.querySelector('#order-detail-delivery');
         function updateDelivery(status) {
             const actualDate = readActualDeliveryDate(orderCode, order.actualDate);
             const delivered = Boolean(actualDate);
-            const dateLabel = delivered
-                ? `Effettiva: ${formatDemoDate(actualDate)}`
-                : expectedDate ? `Prevista: ${formatDemoDate(expectedDate)}` : '';
+            const dateLabel = actualDate || expectedDate ? formatDemoDate(actualDate || expectedDate) : '';
             const shipment = order.shipment;
             const address = shipment
                 ? `${shipment.street} ${shipment.street_number}, ${shipment.postal_code} ${shipment.city}`
                 : '';
             deliveryNode.textContent = [delivered ? 'Consegnata' : order.delivery, address, dateLabel]
                 .filter(Boolean).join(' · ') || '—';
-            const canSetDeliveryDate = status === 'Confermato' && Boolean(expectedDate);
-            deliveryDateLabel.classList.toggle('d-none', !canSetDeliveryDate);
-            deliveryDateInput.classList.toggle('d-none', !canSetDeliveryDate);
+            homeDelivery.disabled = Boolean(expectedDate) || !['Bozza', 'Confermato'].includes(status);
+            homeDelivery.labels[0].classList.toggle('fw-semibold', homeDelivery.checked);
+            homeDelivery.labels[0].classList.toggle('text-body-secondary', !homeDelivery.checked);
+            if (!homeDelivery.checked) deliveryNode.textContent = 'Ritiro in negozio';
+            shipmentPanel.classList.toggle('d-none', status !== 'Confermato' || Boolean(expectedDate) || !homeDelivery.checked);
+            deliveryPanel.classList.toggle('d-none', status !== 'Confermato' || !expectedDate || delivered);
             if (deliveryDateInput.value !== actualDate) deliveryDateInput.value = actualDate;
         }
         function updateOrderDetailStatus(status) {
@@ -662,7 +641,6 @@
             statusBadge.textContent = status;
             statusMeta.textContent = status;
             confirmButton.classList.toggle('d-none', status !== 'Bozza');
-            shipmentPanel?.classList.toggle('d-none', status !== 'Confermato');
             paymentPanel?.classList.toggle('d-none', status !== 'Confermato');
             renderOrderItems();
             updateDelivery(status);
@@ -675,7 +653,9 @@
             updateOrderDetailStatus('Confermato');
             showOrderToast('Ordine confermato.');
         });
-        deliveryDateInput.addEventListener('change', () => {
+        document.querySelector('#order-delivery-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            deliveryPanel.open = false;
             if (readOrderStatus(orderCode, order.status) !== 'Confermato' || !expectedDate) return;
             if (deliveryDateInput.value) saveActualDeliveryDate(orderCode, deliveryDateInput.value);
             else sessionStorage.removeItem(deliveryDateStorageKey(orderCode));
@@ -737,6 +717,8 @@
         });
         function updateArticleConfiguration() {
             const selectedColor = document.querySelector('.article-color-choice:checked');
+            const finish = document.querySelector('[name="article-finish"]:checked');
+            document.querySelector('#article-current-finish').textContent = finish.dataset.articleOptionValue;
             articlePrice.textContent = pricePlaceholder;
             if (surchargeTotal) surchargeTotal.textContent = `€ ${pricePlaceholder}`;
             if (currentColor && selectedColor) currentColor.textContent = selectedColor.value;
@@ -749,12 +731,12 @@
             const colorChoice = colorChoices.find((choice) => choice.value === savedColor);
             if (colorChoice) colorChoice.checked = true;
 
-            const finish = document.querySelector('#article-finish');
-            const finishChoices = [...(finish?.options || [])];
+            const finishChoices = [...document.querySelectorAll('[name="article-finish"]')];
             const savedFinish = lineBeingEdited.finishValue || String(lineBeingEdited.options || '')
                 .split(' · ').map((value) => finishChoices.find((option) => option.dataset.articleOptionValue === value)?.value)
                 .find(Boolean);
-            if (finish && savedFinish) finish.value = savedFinish;
+            const finish = finishChoices.find((choice) => choice.value === savedFinish);
+            if (finish) finish.checked = true;
 
             document.querySelectorAll('#article-extra-options select').forEach((select, index) => {
                 if (lineBeingEdited.extraOptions?.[index]) select.value = lineBeingEdited.extraOptions[index];
@@ -764,7 +746,7 @@
         }
 
         document.querySelectorAll('.article-color-choice').forEach((choice) => choice.addEventListener('change', updateArticleConfiguration));
-        document.querySelector('#article-finish')?.addEventListener('change', updateArticleConfiguration);
+        document.querySelectorAll('[name="article-finish"]').forEach((choice) => choice.addEventListener('change', updateArticleConfiguration));
         updateArticleConfiguration();
     }
 
@@ -778,12 +760,9 @@
         const selectedColorChoice = document.querySelector('.article-color-choice:checked');
         const selectedColor = selectedColorChoice?.value || '';
         if (selectedColor) selectedOptions.push(selectedColor);
-        const finish = document.querySelector('#article-finish');
+        const finish = document.querySelector('[name="article-finish"]:checked');
         const finishValue = finish?.value || 'standard';
-        if (finish?.value) {
-            const selectedFinish = finish.selectedOptions[0];
-            selectedOptions.push(selectedFinish.dataset.articleOptionValue || selectedFinish.textContent.split(' · ')[0]);
-        }
+        if (finish) selectedOptions.push(finish.dataset.articleOptionValue);
         const extraOptions = [...document.querySelectorAll('#article-extra-options select')]
             .map((select) => select.value).filter(Boolean);
         extraOptions.forEach((value) => selectedOptions.push(value));

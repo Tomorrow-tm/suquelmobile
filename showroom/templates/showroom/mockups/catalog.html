@@ -2,94 +2,73 @@
 {% block title %}Catalogo{% endblock %}
 {% block content %}
 <div class="page-heading catalog-heading">
-    <div>
-        <h1>Catalogo</h1>
-    </div>
+    <h1>Catalogo</h1>
+    {% if request.GET.ordine %}<a class="text-link" href="{% url 'mockup_order_detail' request.GET.ordine %}">← Torna all’ordine</a>{% endif %}
 </div>
 
 <div class="catalog-layout">
-    <aside class="filter-panel" aria-label="Filtri catalogo">
-        <div class="filter-heading"><h2>Filtra articoli</h2><button class="filter-reset" type="button" id="filter-reset">Azzera</button></div>
-        <div class="filter-group">
-            <h3>Ambiente</h3>
-            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Soggiorno"><span class="form-check-label">Ambiente</span></label>
-            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Camera"><span class="form-check-label">Ambiente</span></label>
-            <label class="form-check"><input class="form-check-input catalog-filter" type="checkbox" value="Cucina"><span class="form-check-label">Ambiente</span></label>
-        </div>
-        <div class="filter-group">
-            <h3>Tipologia</h3>
-            <select id="catalog-kind" class="form-select form-select-sm" aria-label="Filtra per tipologia">
-                <option value="">Tutte le tipologie</option>
-                <option value="Divano">Divani</option><option value="Sedia">Sedie</option>
-                <option value="Tavolo">Tavoli</option><option value="Letto">Letti</option>
-                <option value="Accessorio">Complementi</option>
-            </select>
-        </div>
-        <div class="filter-group">
-            <h3>Ordina per</h3>
-            <select id="catalog-sort" class="form-select form-select-sm" aria-label="Ordina articoli">
-                <option>In evidenza</option>
-                <option>Nome</option>
-                <option>Prezzo crescente</option>
-            </select>
-        </div>
-        <div class="filter-group">
-            <h3>Disponibilità</h3>
-            <label class="form-check">
-                <input class="form-check-input" id="catalog-low-stock" type="checkbox">
-                <span class="form-check-label">Sottoscorta</span>
-            </label>
-        </div>
+    <aside aria-label="Filtri catalogo">
+        <form class="filter-panel" id="catalog-filters">
+            {% if request.GET.ordine %}<input type="hidden" name="ordine" value="{{ request.GET.ordine }}">{% endif %}
+            <div class="filter-heading">
+                <h2>Filtra articoli</h2>
+                <a class="filter-reset" href="{% url 'mockup_catalog' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine }}{% endif %}">Azzera</a>
+            </div>
+            <div class="filter-group">
+                <label class="form-label" for="catalog-manufacturer">Produttore</label>
+                <select class="form-select form-select-sm" id="catalog-manufacturer">
+                    <option value="">Tutti</option>
+                    <option>Fornitore 1</option>
+                    <option>Fornitore 2</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="form-label" for="catalog-room">Ambiente</label>
+                <select class="form-select form-select-sm" id="catalog-room">
+                    <option value="">Tutti</option>
+                    <option>Soggiorno</option>
+                    <option>Camera</option>
+                    <option>Cucina</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="form-label" for="catalog-kind">Tipologia</label>
+                <select class="form-select form-select-sm" id="catalog-kind">
+                    <option value="">Tutte</option>
+                    <option>Divano</option>
+                    <option>Sedia</option>
+                    <option>Tavolo</option>
+                    <option>Letto</option>
+                    <option>Accessorio</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <h3>Giacenza</h3>
+                <label class="form-check d-flex align-items-center gap-2 mb-0" for="catalog-low-stock">
+                    <input class="form-check-input" id="catalog-low-stock" type="checkbox">
+                    <span class="form-check-label">Sottoscorta</span>
+                </label>
+            </div>
+            <button class="btn btn-dark w-100 mt-3 align-self-end" type="submit">Filtra</button>
+        </form>
     </aside>
 
     <section class="catalog-results" aria-label="Articoli disponibili">
         <p id="catalog-stock-feedback" class="alert alert-success py-2 d-none" role="status" aria-live="polite"></p>
-        <div class="row row-cols-1 row-cols-lg-2 row-cols-xl-3 g-4 product-grid" id="product-grid">
-            <div class="col product-card-wrap" data-article-slug="divano-nuvola" data-category="Soggiorno" data-kind="Divano">
-                <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='divano-nuvola' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto">
-                        <span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span>
-                    </a>
-                    <div class="card-body d-flex flex-column">
-                        <div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div>
-                        <div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div>
-                    </div>
-                </article>
-            </div>
-            <div class="col product-card-wrap" data-article-slug="poltrona-olmo" data-category="Soggiorno" data-kind="Sedia">
-                <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='poltrona-olmo' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
-                </article>
-            </div>
-            <div class="col product-card-wrap" data-article-slug="tavolo-nord" data-category="Cucina" data-kind="Tavolo">
-                <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='tavolo-nord' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
-                </article>
-            </div>
-            <div class="col product-card-wrap" data-article-slug="letto-aria" data-category="Camera" data-kind="Letto">
-                <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='letto-aria' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
-                </article>
-            </div>
-            <div class="col product-card-wrap" data-article-slug="lampada-lume" data-category="Soggiorno" data-kind="Accessorio">
-                <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='lampada-lume' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
-                </article>
-            </div>
-            <div class="col product-card-wrap" data-article-slug="madia-levante" data-category="Soggiorno" data-kind="Accessorio">
-                <article class="card product-card h-100">
-                    <a class="product-image-link" href="{% url 'mockup_article_detail' slug='madia-levante' %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto"><span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span></a>
-                    <div class="card-body d-flex flex-column"><div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div><div class="product-card-title-row"><h2 class="card-title h5">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong><div class="stock-receipt-slot d-none" data-stock-receipt-slot></div></div></div>
-                </article>
-            </div>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 product-grid" id="product-grid">
+            {% include "showroom/mockups/product_card.html" with slug="divano-nuvola" room="Soggiorno" kind="Divano" manufacturer="Fornitore 1" %}
+            {% include "showroom/mockups/product_card.html" with slug="poltrona-olmo" room="Soggiorno" kind="Sedia" manufacturer="Fornitore 2" %}
+            {% include "showroom/mockups/product_card.html" with slug="tavolo-nord" room="Cucina" kind="Tavolo" manufacturer="Fornitore 1" %}
+            {% include "showroom/mockups/product_card.html" with slug="letto-aria" room="Camera" kind="Letto" manufacturer="Fornitore 2" %}
+            {% include "showroom/mockups/product_card.html" with slug="lampada-lume" room="Soggiorno" kind="Accessorio" manufacturer="Fornitore 1" %}
+            {% include "showroom/mockups/product_card.html" with slug="madia-levante" room="Soggiorno" kind="Accessorio" manufacturer="Fornitore 2" %}
         </div>
         <template id="stock-receipt-form-template">
-            <form class="stock-receipt-form" data-stock-update>
-                <p class="stock-receipt-summary" data-stock-summary></p>
+            <form class="border-top pt-3" data-stock-update>
+                <div class="d-flex flex-wrap justify-content-between gap-1 small text-body-secondary mb-2">
+                    <span>Giacenza <strong class="text-body" data-stock-count></strong></span>
+                    <span>Soglia di riordino <strong class="text-body" data-stock-threshold></strong></span>
+                </div>
                 <label class="form-label small mb-1">Nuova giacenza totale</label>
                 <div class="input-group input-group-sm">
                     <input class="form-control" name="quantity" type="number" min="0" step="1" inputmode="numeric" required>

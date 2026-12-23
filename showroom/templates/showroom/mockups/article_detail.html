@@ -13,11 +13,19 @@
         </div>
         <hr class="soft-rule">
         <dl class="spec-list">
+            <div><dt>Tipologia</dt><dd>Tipologia</dd></div>
             <div><dt>Dimensioni</dt><dd>L x P x H</dd></div>
             <div><dt>Materiale</dt><dd>Materiale</dd></div>
             <div><dt>Colore</dt><dd id="article-current-color">{% if slug == 'poltrona-olmo' %}Sabbia{% elif slug == 'tavolo-nord' %}Rovere naturale{% elif slug == 'letto-aria' %}Grigio perla{% elif slug == 'lampada-lume' %}Nero opaco{% elif slug == 'madia-levante' %}Noce chiaro{% else %}Verde salvia{% endif %}</dd></div>
+            <div><dt>Finitura</dt><dd id="article-current-finish">Standard</dd></div>
             <div><dt>Giacenza</dt><dd id="article-current-inventory">X pz</dd></div>
         </dl>
+        {% if request.GET.ordine %}
+        <div class="mb-3">
+            <label class="form-label" for="article-quantity">Quantità</label>
+            <input id="article-quantity" class="form-control" type="number" min="1" value="1">
+        </div>
+        {% endif %}
         <div class="article-options">
             <fieldset class="color-option-group">
                 <legend class="form-label">Colore</legend>
@@ -30,27 +38,29 @@
                     <label class="color-choice" for="color-clay"><span class="color-swatch" aria-hidden="true"></span><span class="color-choice-copy"><strong>Terracotta</strong><small>+ € XX,XX</small></span></label>
                 </div>
             </fieldset>
-            <div class="finish-option-group">
-                <label class="form-label" for="article-finish">Finitura</label>
-                <select class="form-select" id="article-finish">
-                    <option value="standard" data-article-option-characteristic="Finitura" data-article-option-value="Standard" data-surcharge="0">Standard · Inclusa</option>
-                    <option value="premium" data-article-option-characteristic="Finitura" data-article-option-value="Premium" data-surcharge="0">Premium · + € XX,XX</option>
-                    <option value="speciale" data-article-option-characteristic="Finitura" data-article-option-value="Speciale" data-surcharge="0">Speciale · + € XX,XX</option>
-                </select>
-            </div>
+            <fieldset class="color-option-group">
+                <legend class="form-label">Finitura</legend>
+                <div class="color-choice-list">
+                    <input class="btn-check" type="radio" name="article-finish" id="finish-standard" value="standard" data-article-option-value="Standard" checked>
+                    <label class="color-choice" for="finish-standard"><span class="color-choice-copy"><strong>Standard</strong><small>Incluso</small></span></label>
+                    <input class="btn-check" type="radio" name="article-finish" id="finish-premium" value="premium" data-article-option-value="Premium">
+                    <label class="color-choice" for="finish-premium"><span class="color-choice-copy"><strong>Premium</strong><small>+ € XX,XX</small></span></label>
+                    <input class="btn-check" type="radio" name="article-finish" id="finish-speciale" value="speciale" data-article-option-value="Speciale">
+                    <label class="color-choice" for="finish-speciale"><span class="color-choice-copy"><strong>Speciale</strong><small>+ € XX,XX</small></span></label>
+                </div>
+            </fieldset>
             <div id="article-extra-options"></div>
-            <p class="article-surcharge-summary">Sovrapprezzo selezioni <strong id="article-surcharge-total">€ XX,XX</strong></p>
         </div>
         <p id="article-withdrawn-message" class="alert alert-warning d-none">Articolo ritirato dal catalogo.</p>
+        {% if request.GET.ordine %}
+        <p class="article-surcharge-summary">Prezzo unitario <strong id="article-surcharge-total">€ XX,XX</strong></p>
         <div class="article-actions">
-            <label class="visually-hidden" for="article-quantity">Quantità</label>
-            <input id="article-quantity" class="form-control quantity-input" type="number" min="1" value="1">
-            {% if request.GET.ordine %}
             <a class="btn btn-dark flex-grow-1" href="{% url 'mockup_order_detail' order_code=request.GET.ordine %}" id="article-add-to-order" data-add-to-order data-order-code="{{ request.GET.ordine }}" data-order-line-index="{{ request.GET.riga|default:'' }}" data-article-slug="{{ slug }}">{% if request.GET.riga %}Salva modifiche{% else %}Aggiungi all’ordine{% endif %}</a>
-            {% else %}
-            <a class="btn btn-dark flex-grow-1" href="{% url 'mockup_customers' %}">Seleziona cliente</a>
-            {% endif %}
         </div>
+        <a class="text-link d-inline-block mt-4" href="{% url 'mockup_order_detail' order_code=request.GET.ordine %}">← Torna all’ordine</a>
+        {% else %}
+        <a class="text-link d-inline-block mt-4" href="{% url 'mockup_catalog' %}">← Torna al catalogo</a>
+        {% endif %}
     </div>
 </section>
 

@@ -1,0 +1,15 @@
+<div class="col product-card-wrap" data-article-slug="{{ slug }}" data-category="{{ room }}" data-kind="{{ kind }}" data-manufacturer="{{ manufacturer }}">
+    <article class="card product-card h-100">
+        <a class="product-image-link" href="{% url 'mockup_article_detail' slug=slug %}{% if request.GET.ordine %}?ordine={{ request.GET.ordine|urlencode }}{% endif %}" aria-label="Dettaglio Nome Prodotto">
+            <span class="photo-placeholder card-img-top product-card-image" role="img" aria-label="Spazio per la foto dell'articolo"></span>
+        </a>
+        <div class="card-body d-flex flex-column">
+            <div class="product-card-meta"><span>Ambiente</span><span>Fornitore</span></div>
+            <div class="product-card-title-row"><h2 class="card-title text-wrap text-break">Nome Prodotto</h2><strong class="product-price">€ XX,XX</strong></div>
+            {% if request.GET.ordine %}
+            <a class="btn btn-sm btn-outline-secondary align-self-start mt-3" href="{% url 'mockup_article_detail' slug=slug %}?ordine={{ request.GET.ordine|urlencode }}">Scegli opzioni</a>
+            {% endif %}
+            <div class="mt-auto pt-3 d-none" data-stock-receipt-slot></div>
+        </div>
+    </article>
+</div>
