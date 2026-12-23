@@ -156,6 +156,7 @@
         </details>
         {% endif %}
 
+        {% if residual > 0 %}
         <details class="add-panel order-action-dropdown" {% if open_panel == 'payment' %}open{% endif %}>
             <summary class="btn btn-dark w-100">Registra pagamento</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'register_payment' order.id %}">
@@ -165,6 +166,7 @@
                 <button class="btn btn-dark w-100 mt-3" type="submit">Salva pagamento</button>
             </form>
         </details>
+        {% endif %}
         {% if order.can_be_completed %}
         <form method="post" action="{% url 'complete_order' order.id %}" class="mt-2">
             {% csrf_token %}<button class="btn btn-dark w-100" type="submit">Completa ordine</button>

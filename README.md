@@ -14,17 +14,10 @@ Installa Python 3.12 o successivo, Git e MySQL Server 8.0 o 8.4. Assicurati che 
 git clone https://github.com/Tomorrow-tm/suquelmobile.git
 cd suquelmobile
 python -m venv .venv
-<<<<<<< HEAD
 .\.venv\Scripts\Activate.ps1
 ```
 
 Per riattivare l'ambiente in un nuovo terminale, esegui `.\.venv\Scripts\Activate.ps1` dalla cartella del progetto.
-=======
-.\.venv\Scripts\Activate.ps1
-```
-
-Per riattivare l'ambiente in un nuovo terminale, esegui `.\.venv\Scripts\Activate.ps1` dalla cartella del progetto.
->>>>>>> d4767d02e6f590393b97a8f3b79f4f347e5b7cc9
 
 ### Linux · Bash
 

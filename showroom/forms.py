@@ -109,6 +109,7 @@ class OrderLineForm(forms.Form):
             self.fields[field_name] = forms.ChoiceField(
                 label=comps[0].option.get_characteristic_display(),
                 choices=choices, required=False, initial=initial,
+                 error_messages={'invalid_choice': 'Scegli un’opzione valida. L’opzione selezionata non è più disponibile.'},
             )
             bound_field = self[field_name]
             self.option_groups.append({

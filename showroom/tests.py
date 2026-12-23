@@ -112,6 +112,24 @@ class AdminSiteTestCase(DatiDiProva):
         self.assertEqual(self.manufacturer.phone_number, '0721')
         self.assertEqual(self.manufacturer.email, 't@t.it')
 
+    def test_duplicate_article_name_rejected_on_rename(self):
+        self.client.force_login(self.admin_user)
+        article = self.new_article('Divano Milano')
+        url = reverse('admin:showroom_article_change', args=[article.pk])
+        response = self.client.get(url)
+        data = response.context['adminform'].form.initial.copy()
+        inline = response.context['inline_admin_formsets'][0].formset
+        for field in inline.management_form:
+            data[field.html_name] = field.value()
+        data['name'] = self.article.name
+
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(response.context['adminform'].form, 'name',
+                             'Esiste già un articolo con questo nome per lo stesso produttore.')
+        article.refresh_from_db()
+        self.assertEqual(article.name, 'Divano Milano')
+
     def test_existing_compatibility_cannot_be_reassigned(self):
         self.client.force_login(self.admin_user)
         url = reverse('admin:showroom_article_change', args=[self.article.pk])
@@ -141,6 +159,27 @@ class AdminSiteTestCase(DatiDiProva):
         self.assertEqual(original.option_id, self.red.pk)
         self.assertEqual(original.surcharge, Decimal('65.00'))
         self.assertFalse(self.article.compatibilities.filter(option=replacement).exists())
+
+
+    def test_admin_associable_options(self):
+        green = Option.objects.create(
+            characteristic='COLOR', value='Verde'
+        )
+
+        self.client.force_login(self.admin_user)
+
+        url = reverse('admin:showroom_article_change',
+                      args=[self.article.pk])
+
+        response = self.client.get(url)
+        inline = response.context['inline_admin_formsets'][0].formset
+
+        options = inline.empty_form.fields['option'].queryset
+
+        self.assertIn(green, options)
+        self.assertNotIn(self.red, options)
+        self.assertNotIn(self.blue, options)
+
 
     def test_withdrawn_article_is_read_only(self):
         self.article.withdraw()
@@ -1073,12 +1112,16 @@ class OrderViewTestCase(DatiDiProva):
     def test_completed_order_keeps_payment_history_read_only(self):
         self.order.add_line(self.article, 1, [])
         self.order.confirm()
-        first = self.order.add_payment(Decimal('100.00'), PaymentMethod.CASH)
-        second = self.order.add_payment(Decimal('400.00'), PaymentMethod.CARD)
         payment_url = reverse('register_payment', args=[self.order.pk])
+        first = self.order.add_payment(Decimal('100.00'), PaymentMethod.CASH)
+        self.assertContains(self.client.get(self.detail_url), payment_url)
+
+        second = self.order.add_payment(Decimal('400.00'), PaymentMethod.CARD)
         response = self.client.get(self.detail_url)
-        self.assertContains(response, payment_url)
+        self.assertNotContains(response, payment_url)
+        self.assertNotContains(response, 'Registra pagamento')
         self.assertContains(response, 'order-payment-entry', count=2)
+        self.assertContains(response, 'Completa ordine')
         self.order.complete()
         draft = self.new_order()
         other_order = Order.objects.create(customer=self.new_company())
