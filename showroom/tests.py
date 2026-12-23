@@ -129,7 +129,7 @@ class AdminSiteTestCase(DatiDiProva):
         self.assertTrue(boss.is_administrator())
         self.assertEqual(boss.role, 'ADMINISTRATOR')
 
-    def test_create_article_rejects_duplicate_compatibility(self):
+    def test_article_admin_validation(self):
         self.client.force_login(self.admin_user)
         response = self.client.post(reverse('admin:showroom_manufacturer_add'), {
             'name': 'Arredi', 'phone_number': '0721', 'email': 'info@arredi.it',
@@ -158,6 +158,27 @@ class AdminSiteTestCase(DatiDiProva):
         article = manufacturer.articles.get()
         self.assertEqual(article.compatibilities.get().option, self.red)
         self.assertEqual(article.calculate_price([self.red]), Decimal('310.00'))
+
+        other = self.new_article('Altro articolo', manufacturer=manufacturer)
+        original_name = other.name
+        url = reverse('admin:showroom_article_change', args=[other.pk])
+        response = self.client.get(url)
+        data = response.context['adminform'].form.initial.copy()
+        inline = response.context['inline_admin_formsets'][0].formset
+
+        for field in inline.management_form:
+            data[field.html_name] = field.value()
+
+        data['name'] = article.name
+
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context['adminform'].form, 'name',
+            'Esiste già un articolo con questo nome per lo stesso produttore.'
+        )
+        other.refresh_from_db()
+        self.assertEqual(other.name, original_name)
 
     def test_existing_compatibility_cannot_be_reassigned(self):
         self.client.force_login(self.admin_user)
@@ -304,6 +325,13 @@ class OrderTestCase(DatiDiProva):
         self.assertEqual(order.get_total(), Decimal('2050.00'))
 
     def test_confirm(self):
+        # Un ordine vuoto non può essere confermato.
+        empty_order = self.new_order()
+        with self.assertRaises(ValidationError):
+            empty_order.confirm()
+        empty_order.refresh_from_db()
+        self.assertEqual(empty_order.status, OrderStatus.DRAFT)
+
         # La riga personalizzata deve lasciare intatta la scorta, anche se basta.
         custom_order = self.new_order()
         custom = custom_order.add_line(self.article, 1, [self.red])
@@ -323,7 +351,7 @@ class OrderTestCase(DatiDiProva):
         self.assertEqual(standard.available_quantity, 2)
         self.assertEqual(standard.status, LineStatus.TO_ORDER)
         self.assertEqual(self.article.stock, 0)
-
+        
     def test_payment_limit(self):
         order = self.new_order()
         order.add_line(self.article, 1, [])
@@ -360,11 +388,22 @@ class OrderTestCase(DatiDiProva):
         order.complete()
         self.assertEqual(order.status, OrderStatus.COMPLETED)
 
-    def test_withdrawn_multiple_lines(self):
+    def test_withdrawn_articles(self):
         order = self.new_order()
         line1 = order.add_line(self.article, 1, [])
         line2 = order.add_line(self.article, 2, [])
+
+        custom_order = self.new_order()
+        custom_order.add_line(self.article, 1, [self.red])
+
         self.article.withdraw()
+
+        # Un articolo ritirato non può essere venduto personalizzato.
+        with self.assertRaises(ValidationError):
+            custom_order.confirm()
+        custom_order.refresh_from_db()
+        self.assertEqual(custom_order.status, OrderStatus.DRAFT)
+
         with self.assertRaises(ValidationError):
             order.confirm()
         order.refresh_from_db()
