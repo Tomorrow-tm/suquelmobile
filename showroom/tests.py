@@ -621,10 +621,12 @@ class OrderViewTestCase(DatiDiProva):
         self.assertEqual(self.order.lines.get(), remaining)
         self.assertEqual(self.order.get_total(), Decimal('500.00'))
 
+        self.order.set_delivery_preference(True)
         response = self.client.post(reverse('cancel_order', args=[self.order.pk]), {
             'draft_version': self.client.get(self.detail_url).context['draft_version'],
-        })
+        }, follow=True)
         self.assertRedirects(response, self.detail_url)
+        self.assertNotContains(response, 'Da programmare')
         self.order.refresh_from_db()
         self.article.refresh_from_db()
         self.assertEqual(self.order.status, OrderStatus.CANCELLED)
@@ -646,6 +648,7 @@ class OrderViewTestCase(DatiDiProva):
 
         today = timezone.localdate()
         plan = reverse('plan_shipment', args=[self.order.pk])
+        self.assertNotContains(self.client.get(self.detail_url), plan)
         data = {**self.address, 'expected_date': today.isoformat()}
         response = self.client.post(plan, data)
         self.assertTrue(response.context['shipment_plan_form'].non_field_errors())
@@ -658,6 +661,7 @@ class OrderViewTestCase(DatiDiProva):
         line.refresh_from_db()
         self.assertEqual(line.status, LineStatus.ORDERED)
         self.assertEqual(line.expected_arrival_date, today)
+        self.assertContains(self.client.get(self.detail_url), plan)
         self.assertRedirects(self.client.post(plan, data), self.detail_url)
         shipment = Shipment.objects.get(order=self.order)
         self.assertEqual(shipment.status, ShipmentStatus.PLANNED)

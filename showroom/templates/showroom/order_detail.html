@@ -82,7 +82,18 @@
         <div class="summary-row"><span>Pagato</span><span>€ {{ paid|floatformat:2 }}</span></div>
         <div class="summary-row"><span>Residuo</span><span>€ {{ residual|floatformat:2 }}</span></div>
         {% endif %}
-        <div class="summary-row"><span>Consegna</span><span class="order-delivery-summary">{% if shipment %}{{ shipment.get_status_display }}{% if shipment.status == 'DELIVERED' and shipment.actual_date %} · {{ shipment.actual_date|date:'d/m/Y' }}{% elif shipment.expected_date %} · {{ shipment.expected_date|date:'d/m/Y' }}{% endif %}{% elif order.home_delivery_requested %}A casa · Da programmare{% else %}Ritiro in negozio{% endif %}</span></div>
+        <div class="summary-row">
+            <span>Consegna</span>
+            <span class="order-delivery-summary">
+                {% if shipment %}
+                    {{ shipment.get_status_display }}{% if shipment.status == 'DELIVERED' and shipment.actual_date %} · {{ shipment.actual_date|date:'d/m/Y' }}{% elif shipment.expected_date %} · {{ shipment.expected_date|date:'d/m/Y' }}{% endif %}
+                {% elif order.home_delivery_requested %}
+                    A casa{% if order.status != 'CANCELLED' %} · Da programmare{% endif %}
+                {% else %}
+                    Ritiro in negozio
+                {% endif %}
+            </span>
+        </div>
         {% if shipment %}<p class="summary-note">{{ shipment.street }} {{ shipment.street_number }}, {{ shipment.postal_code }} {{ shipment.city }}</p>{% endif %}
         <hr>
         <div class="summary-total"><span>Totale ordine</span><strong>€ {{ total|floatformat:2 }}</strong></div>
@@ -107,17 +118,18 @@
             {% csrf_token %}<button class="btn btn-outline-secondary w-100" type="submit">Annulla ordine</button>
         </form>
         {% elif order.status == 'CONFIRMED' %}
+        {% with has_lines_to_order=supply_form.lines.field.queryset.exists %}
         <details class="add-panel order-action-dropdown" {% if open_panel == 'supply' %}open{% endif %}>
             <summary class="btn btn-dark w-100">Richiedi approvvigionamento</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'request_supply' order.id %}">
                 {% csrf_token %}<h2>Approvvigionamento</h2>
                 {% for field in supply_form %}
                     {% if field.name == 'lines' %}
-                        {% if supply_form.lines.field.queryset.exists %}{% include 'showroom/partials/order_form_field.html' with field=field %}
+                        {% if has_lines_to_order %}{% include 'showroom/partials/order_form_field.html' with field=field %}
                         {% else %}<p class="small text-body-secondary">Nessuna riga da approvvigionare.</p>{% endif %}
                     {% else %}{% include 'showroom/partials/order_form_field.html' with field=field %}{% endif %}
                 {% endfor %}
-                {% if supply_form.lines.field.queryset.exists %}<button class="btn btn-dark w-100 mt-2" type="submit">Registra richiesta</button>{% endif %}
+                {% if has_lines_to_order %}<button class="btn btn-dark w-100 mt-2" type="submit">Registra richiesta</button>{% endif %}
             </form>
         </details>
 
@@ -132,7 +144,7 @@
             </form>
         </details>
 
-        {% if not shipment and order.home_delivery_requested %}
+        {% if not shipment and order.home_delivery_requested and not has_lines_to_order %}
         <details class="add-panel order-action-dropdown" {% if open_panel == 'shipment' %}open{% endif %}>
             <summary class="btn btn-dark w-100">Registra spedizione</summary>
             <form class="add-form order-action-menu bootstrap-form" method="post" action="{% url 'plan_shipment' order.id %}">
@@ -156,6 +168,7 @@
         </details>
         {% endif %}
 
+        {% endwith %}
         {% if residual > 0 %}
         <details class="add-panel order-action-dropdown" {% if open_panel == 'payment' %}open{% endif %}>
             <summary class="btn btn-dark w-100">Registra pagamento</summary>
